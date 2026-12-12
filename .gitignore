@@ -1,0 +1,31 @@
+# Dependencies & build artifacts
+node_modules/
+.expo/
+dist/
+build/
+MonitoringACApp/web-build/
+
+# Environment & local secrets
+.env
+*.env.local
+MonitoringACApp/.env
+MonitoringACWeb/.env
+
+# Local scratch, editor & AI assistant artifacts
+scratch/
+.claude/
+MonitoringACApp/.claude/
+.vscode/
+MonitoringACApp/.vscode/
+*.log
+
+# Local uploaded test photos (keep directory placeholder)
+uploads/laporan/*.jpg
+uploads/laporan/*.jpeg
+uploads/laporan/*.png
+!uploads/laporan/.gitkeep
+
+# OS & temporary files
+.DS_Store
+Thumbs.db
+desktop.ini
