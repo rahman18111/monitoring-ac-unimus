@@ -1,0 +1,248 @@
+/* Modal Styling for QR Code */
+.qr-modal-overlay {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.7);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
+  padding: 1rem;
+}
+
+.qr-modal-container {
+  background: #ffffff;
+  border-radius: 14px;
+  width: 100%;
+  max-width: 480px;
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.2), 0 10px 10px -5px rgba(0, 0, 0, 0.1);
+  overflow: hidden;
+  animation: qrModalPop 0.2s ease-out;
+}
+
+@keyframes qrModalPop {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.qr-modal-header {
+  padding: 1.25rem 1.5rem;
+  background: #f8fafc;
+  border-bottom: 1px solid #e2e8f0;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+}
+
+.qr-modal-header h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.qr-modal-header p {
+  margin: 0.25rem 0 0 0;
+  font-size: 0.8rem;
+  color: #64748b;
+}
+
+.qr-close-btn {
+  background: transparent;
+  border: none;
+  font-size: 1.75rem;
+  line-height: 1;
+  color: #94a3b8;
+  cursor: pointer;
+  padding: 0;
+}
+.qr-close-btn:hover {
+  color: #0f172a;
+}
+
+.qr-modal-body {
+  padding: 1.5rem;
+  display: flex;
+  justify-content: center;
+}
+
+/* Printable Card */
+.qr-print-card {
+  width: 100%;
+  max-width: 360px;
+  background: #ffffff;
+  border: 2px solid #0f172a;
+  border-radius: 12px;
+  padding: 1.25rem;
+  text-align: center;
+  box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+}
+
+.qr-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 2px solid #0f172a;
+  margin-bottom: 1rem;
+}
+
+.qr-unimus-logo {
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+}
+
+.qr-top-text h4 {
+  margin: 0;
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: #0f172a;
+  letter-spacing: 0.3px;
+}
+
+.qr-top-text span {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: #0284c7;
+  display: block;
+}
+
+.qr-matrix-box {
+  width: 190px;
+  height: 190px;
+  margin: 0 auto 1rem auto;
+  padding: 8px;
+  background: #ffffff;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.qr-svg-view {
+  width: 100%;
+  height: 100%;
+}
+
+.qr-badge-code {
+  display: inline-block;
+  background: #0f172a;
+  color: #ffffff;
+  font-family: monospace;
+  font-size: 1.15rem;
+  font-weight: 700;
+  padding: 0.35rem 1rem;
+  border-radius: 6px;
+  margin-bottom: 0.85rem;
+  letter-spacing: 0.5px;
+}
+
+.qr-meta-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.5rem;
+  background: #f8fafc;
+  padding: 0.75rem;
+  border-radius: 8px;
+  border: 1px solid #e2e8f0;
+  text-align: left;
+  font-size: 0.8rem;
+}
+
+.qr-meta-grid div {
+  display: flex;
+  flex-direction: column;
+}
+
+.qr-meta-grid .lbl {
+  font-size: 0.7rem;
+  color: #64748b;
+}
+
+.qr-meta-grid strong {
+  color: #1e293b;
+  font-weight: 600;
+}
+
+.qr-card-footer {
+  margin-top: 0.75rem;
+  color: #64748b;
+  font-size: 0.72rem;
+}
+
+/* Modal Actions */
+.qr-modal-actions {
+  display: flex;
+  gap: 0.75rem;
+  padding: 1rem 1.5rem;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  justify-content: flex-end;
+}
+
+.btn-qr-action {
+  padding: 0.55rem 1rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  transition: all 0.2s;
+}
+
+.btn-print {
+  background: #0284c7;
+  color: #ffffff;
+}
+.btn-print:hover {
+  background: #0369a1;
+}
+
+.btn-download {
+  background: #059669;
+  color: #ffffff;
+}
+.btn-download:hover {
+  background: #047857;
+}
+
+.btn-close {
+  background: #e2e8f0;
+  color: #334155;
+}
+.btn-close:hover {
+  background: #cbd5e1;
+}
+
+/* Print Only Styles */
+@media print {
+  body * {
+    visibility: hidden;
+  }
+  #printable-qr-label, #printable-qr-label * {
+    visibility: visible;
+  }
+  #printable-qr-label {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 380px;
+    border: 2px solid #000;
+    box-shadow: none;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+

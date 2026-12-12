@@ -1,0 +1,393 @@
+.app-layout {
+  min-height: 100vh;
+
+  display: flex;
+
+  background: #f5f8f6;
+}
+
+
+/* ================================
+   SIDEBAR
+================================ */
+
+.sidebar {
+  position: fixed;
+
+  top: 0;
+  left: 0;
+  bottom: 0;
+
+  width: 245px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  padding: 24px 16px;
+
+  background: #ffffff;
+
+  border-right:
+    1px solid #e4ebe8;
+
+  z-index: 100;
+}
+
+
+/* ================================
+   BRAND
+================================ */
+
+.sidebar-brand {
+  display: flex;
+
+  align-items: center;
+
+  gap: 11px;
+
+  padding: 0 9px;
+
+  margin-bottom: 35px;
+}
+
+.sidebar-logo {
+  width: 39px;
+  height: 39px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+}
+
+.sidebar-logo img {
+  width: 100%;
+  height: 100%;
+
+  object-fit: contain;
+}
+
+.sidebar-brand h2 {
+  margin: 0;
+
+  color: #176d54;
+
+  font-size: 14px;
+
+  font-weight: 900;
+}
+
+.sidebar-brand span {
+  display: block;
+
+  margin-top: 2px;
+
+  color: #8a9894;
+
+  font-size: 9px;
+
+  font-weight: 600;
+}
+
+
+/* ================================
+   MENU
+================================ */
+
+.sidebar-menu-title {
+  padding: 0 11px;
+
+  margin-bottom: 9px;
+
+  color: #9aa6a2;
+
+  font-size: 9px;
+
+  font-weight: 800;
+
+  letter-spacing: 0.8px;
+}
+
+.sidebar-menu {
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 5px;
+}
+
+.sidebar-link {
+  display: flex;
+
+  align-items: center;
+
+  gap: 12px;
+
+  padding: 11px 12px;
+
+  border-radius: 10px;
+
+  color: #687672;
+
+  text-decoration: none;
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  transition: 0.2s;
+}
+
+.sidebar-link span:first-child {
+  width: 20px;
+
+  text-align: center;
+
+  font-size: 17px;
+}
+
+.sidebar-link:hover {
+  background: #f0f8f5;
+
+  color: #168562;
+}
+
+.sidebar-link.active {
+  background: #e9f7f1;
+
+  color: #148260;
+
+  font-weight: 800;
+}
+
+.sidebar-link.active
+span:first-child {
+  color: #148260;
+}
+
+
+/* ================================
+   BOTTOM
+================================ */
+
+.sidebar-bottom {
+  margin-top: auto;
+}
+
+.sidebar-user {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 12px;
+
+  margin-bottom: 10px;
+
+  background: #f6f9f7;
+
+  border-radius: 12px;
+}
+
+.sidebar-avatar {
+  width: 35px;
+  height: 35px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #168c68;
+
+  color: white;
+
+  font-size: 13px;
+
+  font-weight: 800;
+}
+
+.sidebar-user strong {
+  display: block;
+
+  color: #26322f;
+
+  font-size: 11px;
+}
+
+.sidebar-user small {
+  display: block;
+
+  margin-top: 2px;
+
+  color: #899591;
+
+  font-size: 9px;
+}
+
+.sidebar-logout {
+  width: 100%;
+
+  padding: 10px;
+
+  border: 1px solid #e5ebe8;
+
+  border-radius: 9px;
+
+  background: white;
+
+  color: #78847f;
+
+  font-size: 11px;
+
+  cursor: pointer;
+}
+
+.sidebar-logout:hover {
+  color: #d64c4c;
+
+  border-color: #f0cccc;
+
+  background: #fff7f7;
+}
+
+
+/* ================================
+   MAIN
+================================ */
+
+.main-area {
+  width: calc(100% - 245px);
+
+  min-height: 100vh;
+
+  margin-left: 245px;
+}
+
+
+/* ================================
+   HEADER
+================================ */
+
+.top-header {
+  height: 68px;
+
+  display: flex;
+
+  align-items: center;
+
+  justify-content: space-between;
+
+  padding: 0 30px;
+
+  background: white;
+
+  border-bottom:
+    1px solid #e6ece9;
+}
+
+.top-header-title {
+  color: #26332f;
+
+  font-size: 13px;
+
+  font-weight: 700;
+}
+
+.top-header-right {
+  display: flex;
+
+  align-items: center;
+
+  gap: 10px;
+}
+
+.top-header-avatar {
+  width: 34px;
+  height: 34px;
+
+  display: flex;
+
+  align-items: center;
+  justify-content: center;
+
+  border-radius: 50%;
+
+  background: #e9f7f1;
+
+  color: #168562;
+
+  font-size: 12px;
+
+  font-weight: 800;
+}
+
+
+/* ================================
+   CONTENT
+================================ */
+
+.page-content {
+  padding: 28px 30px;
+}
+
+
+/* ================================
+   MOBILE
+================================ */
+
+@media (max-width: 800px) {
+
+  .sidebar {
+    width: 70px;
+
+    padding: 20px 10px;
+  }
+
+  .sidebar-brand div:last-child,
+  .sidebar-menu-title,
+  .sidebar-link span:last-child,
+  .sidebar-user div:last-child,
+  .sidebar-logout {
+    display: none;
+  }
+
+  .sidebar-brand {
+    justify-content: center;
+
+    padding: 0;
+
+    margin-bottom: 30px;
+  }
+
+  .sidebar-link {
+    justify-content: center;
+
+    padding: 12px 5px;
+  }
+
+  .sidebar-link span:first-child {
+    width: auto;
+  }
+
+  .sidebar-user {
+    justify-content: center;
+
+    padding: 7px;
+  }
+
+  .main-area {
+    width: calc(100% - 70px);
+
+    margin-left: 70px;
+  }
+
+  .page-content {
+    padding: 20px;
+  }
+
+}

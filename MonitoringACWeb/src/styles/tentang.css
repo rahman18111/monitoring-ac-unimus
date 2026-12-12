@@ -1,0 +1,186 @@
+/* ==========================================================
+   TENTANG APLIKASI STYLES
+   ========================================================== */
+
+.tentang-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.tentang-hero-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 36px 32px;
+  text-align: center;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.tentang-logo-box {
+  width: 90px;
+  height: 90px;
+  margin-bottom: 16px;
+}
+
+.tentang-logo-box img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.tentang-hero-card h2 {
+  font-size: 22px;
+  font-weight: 900;
+  color: var(--text-main);
+  letter-spacing: 0.5px;
+}
+
+.tentang-hero-card h3 {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary);
+  margin-top: 2px;
+}
+
+.version-pill {
+  display: inline-block;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #065F46;
+  background: #D1FAE5;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  margin: 12px 0 16px;
+}
+
+.tentang-desc {
+  max-width: 680px;
+  font-size: 14px;
+  color: var(--text-muted);
+  line-height: 1.6;
+}
+
+.tentang-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+
+.tentang-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 26px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-head-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #EEF5F3;
+}
+
+.card-icon {
+  font-size: 20px;
+}
+
+.card-head-title h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.feature-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.feature-list li {
+  font-size: 13px;
+  color: var(--text-muted);
+  line-height: 1.5;
+  position: relative;
+  padding-left: 18px;
+}
+
+.feature-list li::before {
+  content: "•";
+  color: var(--primary);
+  font-weight: bold;
+  font-size: 18px;
+  position: absolute;
+  left: 0;
+  top: -3px;
+}
+
+.feature-list strong {
+  color: var(--text-main);
+}
+
+.tech-specs-table {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.tech-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 13px;
+  padding: 8px 12px;
+  background: #F9FCFB;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-color);
+}
+
+.tech-row span {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.tech-row strong {
+  color: var(--text-main);
+  text-align: right;
+  font-size: 12.5px;
+}
+
+.institution-info-box {
+  background: #F0F7F5;
+  border: 1px solid #C5E3DC;
+  border-radius: var(--radius-md);
+  padding: 14px 18px;
+}
+
+.institution-info-box strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--primary-dark);
+}
+
+.institution-info-box p {
+  font-size: 12.5px;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.institution-info-box small {
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 860px) {
+  .tentang-grid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,280 @@
+/* ==========================================================
+   WEB LOGIN - BLUE GLASSMORPHISM OVER REKTORAT UNIMUS
+   (Konsep Sama Persis dengan Login App Versi Biru Khas UNIMUS)
+   Monitoring AC - Universitas Muhammadiyah Semarang
+   ========================================================== */
+
+.login-page {
+  position: relative;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  background: #030D1A;
+  padding: 24px 16px;
+}
+
+/* BACKGROUND FOTO GEDUNG REKTORAT DENGAN TINT BIRU */
+.login-bg {
+  position: fixed;
+  inset: 0;
+  background-position: center center;
+  background-size: cover;
+  background-repeat: no-repeat;
+  opacity: 0.95;
+  filter: brightness(0.85) contrast(1.05);
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.login-bg-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(8, 24, 48, 0.48);
+  backdrop-filter: blur(2px);
+  -webkit-backdrop-filter: blur(2px);
+  pointer-events: none;
+}
+
+/* CONTAINER */
+.login-container {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+/* BLUE GLASSMORPHISM LOGIN PANEL (LIQUID GLASS) */
+.login-card {
+  width: 100%;
+  margin: 0 auto;
+  padding: 36px 32px 28px;
+  background: rgba(10, 28, 54, 0.72);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border: 1.5px solid rgba(56, 189, 248, 0.42);
+  border-radius: 24px;
+  box-shadow: 0 25px 65px rgba(0, 0, 0, 0.55), 0 0 35px rgba(2, 132, 199, 0.25);
+}
+
+/* LOGO BOX */
+.login-logo-box {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1.5px solid rgba(56, 189, 248, 0.35);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+
+.login-logo-box img {
+  width: 54px;
+  height: 54px;
+  object-fit: contain;
+}
+
+.login-brand {
+  font-size: 20px;
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+.login-institution {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #BAE6FD;
+  letter-spacing: 0.8px;
+  text-align: center;
+  margin-top: 3px;
+  text-transform: uppercase;
+}
+
+/* HEADING */
+.login-heading {
+  text-align: center;
+  margin: 20px 0 22px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10);
+}
+
+.login-heading h1 {
+  font-size: 24px;
+  font-weight: 900;
+  color: #FFFFFF;
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+  margin: 0;
+}
+
+.login-heading p {
+  font-size: 12px;
+  color: #E0F2FE;
+  margin: 6px auto 0;
+  line-height: 1.5;
+  max-width: 320px;
+}
+
+/* FORM */
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ERROR ALERT */
+.login-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: rgba(239, 68, 68, 0.20);
+  border: 1px solid rgba(239, 68, 68, 0.45);
+  border-radius: 12px;
+  padding: 10px 14px;
+  color: #FECACA;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.login-error-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #EF4444;
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 800;
+  flex-shrink: 0;
+}
+
+.login-field label {
+  display: block;
+  font-size: 11px;
+  font-weight: 800;
+  color: #BAE6FD;
+  margin-bottom: 6px;
+  letter-spacing: 0.8px;
+  text-transform: uppercase;
+}
+
+/* BLUE GLASS INPUT FIELDS */
+.login-input {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 0 14px;
+  border: 1.2px solid rgba(255, 255, 255, 0.28);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.12);
+  transition: all 0.2s ease;
+}
+
+.login-input:focus-within {
+  background: rgba(255, 255, 255, 0.18);
+  border-color: #38BDF8;
+  box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.25);
+}
+
+.login-input > span {
+  display: flex;
+  align-items: center;
+  color: #FFFFFF;
+}
+
+.login-input input {
+  flex: 1;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  outline: none;
+  font-size: 14px;
+  color: #FFFFFF;
+  font-weight: 500;
+}
+
+.login-input input::placeholder {
+  color: rgba(224, 242, 254, 0.65);
+}
+
+.login-eye,
+.login-eye-btn {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: rgba(255, 255, 255, 0.85);
+  cursor: pointer;
+  border-radius: 6px;
+  transition: color 0.15s ease;
+}
+
+.login-eye:hover,
+.login-eye-btn:hover {
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* ACTION BUTTON (BIRU MENONJOL DENGAN GLOW SESUAI APP) */
+.login-submit,
+.login-btn {
+  margin-top: 6px;
+  min-height: 48px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 14px;
+  background: #0284C7;
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 1.5px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+  box-shadow: 0 8px 22px rgba(2, 132, 199, 0.45);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.login-submit:hover:not(:disabled),
+.login-btn:hover:not(:disabled) {
+  background: #0369A1;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 26px rgba(2, 132, 199, 0.55);
+}
+
+.login-submit:disabled,
+.login-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+  transform: none;
+}
+
+/* FOOTER */
+.login-footer {
+  margin-top: 22px;
+  padding-top: 16px;
+  border-top: 1px solid rgba(255, 255, 255, 0.12);
+  text-align: center;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 11px;
+  color: #BAE6FD;
+}
+
+.login-footer span {
+  opacity: 0.9;
+}

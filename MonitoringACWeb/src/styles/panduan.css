@@ -1,0 +1,220 @@
+/* ==========================================================
+   PANDUAN STYLES
+   ========================================================== */
+
+.panduan-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.panduan-hero {
+  background: linear-gradient(135deg, #0C201C 0%, #163B36 100%);
+  color: #FFFFFF;
+  border-radius: var(--radius-lg);
+  padding: 28px 32px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  box-shadow: var(--shadow-md);
+}
+
+.panduan-hero-icon {
+  font-size: 38px;
+  background: rgba(255, 255, 255, 0.1);
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.panduan-hero-text h2 {
+  font-size: 20px;
+  font-weight: 800;
+  color: #FFFFFF;
+}
+
+.panduan-hero-text p {
+  font-size: 13.5px;
+  color: #C3DCD6;
+  margin-top: 4px;
+  line-height: 1.6;
+}
+
+.panduan-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.card-title-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.card-badge-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.card-title-row h3 {
+  font-size: 16.5px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.card-desc {
+  font-size: 13.5px;
+  color: var(--text-muted);
+  margin-bottom: 20px;
+}
+
+/* STATUS GRID GUIDE */
+.status-grid-guide {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 16px;
+}
+
+.guide-status-box {
+  background: #F9FCFB;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.guide-status-box.border-green { border-left: 4px solid #10B981; }
+.guide-status-box.border-yellow { border-left: 4px solid #F59E0B; }
+.guide-status-box.border-orange { border-left: 4px solid #F97316; }
+.guide-status-box.border-red { border-left: 4px solid #EF4444; }
+
+.guide-status-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.guide-status-head strong {
+  font-size: 14px;
+  color: var(--text-main);
+}
+
+.guide-status-box p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+/* WORKFLOW STEPS */
+.workflow-steps {
+  display: flex;
+  align-items: stretch;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.step-card {
+  flex: 1;
+  min-width: 180px;
+  background: #F9FCFB;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  padding: 18px;
+}
+
+.step-icon {
+  font-size: 24px;
+  margin-bottom: 8px;
+}
+
+.step-card h4 {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-bottom: 6px;
+}
+
+.step-card p {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.4;
+}
+
+.step-card code {
+  background: #E8F2EF;
+  color: var(--primary-dark);
+  padding: 2px 4px;
+  border-radius: 4px;
+  font-size: 11px;
+}
+
+.step-arrow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--primary);
+  font-size: 18px;
+  font-weight: 800;
+}
+
+/* MENU GUIDE LIST */
+.menu-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.menu-guide-item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 18px;
+  background: #F9FCFB;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+}
+
+.menu-icon-tag {
+  background: #E8F2EF;
+  color: var(--primary-dark);
+  font-size: 13px;
+  font-weight: 700;
+  padding: 6px 12px;
+  border-radius: var(--radius-md);
+  white-space: nowrap;
+}
+
+.menu-guide-item strong {
+  display: block;
+  font-size: 13.5px;
+  color: var(--text-main);
+}
+
+.menu-guide-item p {
+  display: block;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 768px) {
+  .step-arrow {
+    display: none;
+  }
+}

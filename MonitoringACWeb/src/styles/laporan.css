@@ -1,0 +1,354 @@
+/* ==========================================================
+   LAPORAN & CETAK RESMI UNIMUS STYLES
+   ========================================================== */
+
+.laporan-page {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+/* FILTER CONTROLS (SCREEN VIEW) */
+.laporan-control-card {
+  background: #FFFFFF;
+  border: 1px solid rgba(2, 132, 199, 0.15);
+  border-radius: 16px;
+  padding: 1.25rem 1.5rem;
+  box-shadow: 0 4px 16px rgba(2, 132, 199, 0.05);
+}
+
+.laporan-control-card h3 {
+  font-size: 1rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin-bottom: 1rem;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.control-grid .form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.control-grid label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: #64748B;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.control-grid select,
+.control-grid input {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #CBD5E1;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  color: #0F172A;
+  background: #F8FAFC;
+  outline: none;
+  transition: all 0.2s ease;
+}
+
+.control-grid select:focus,
+.control-grid input:focus {
+  border-color: #0284C7;
+  background: #FFFFFF;
+  box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.15);
+}
+
+/* PRINTABLE SHEET CONTAINER */
+.printable-report-sheet {
+  background: #FFFFFF;
+  border: 1px solid rgba(2, 132, 199, 0.18);
+  border-radius: 18px;
+  padding: 2.25rem 2.5rem;
+  box-shadow: 0 8px 30px rgba(2, 132, 199, 0.07);
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+  color: #0F172A;
+}
+
+/* KOP SURAT UNIMUS RESMI */
+.report-kop-surat {
+  display: flex;
+  align-items: center;
+  gap: 1.25rem;
+  padding-bottom: 0.5rem;
+}
+
+.kop-logo-box {
+  width: 72px;
+  height: 72px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.kop-logo-box img {
+  width: 68px;
+  height: 68px;
+  max-width: 68px;
+  max-height: 68px;
+  object-fit: contain;
+}
+
+.kop-text-box {
+  flex: 1;
+  text-align: center;
+}
+
+.kop-text-box h2 {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: #475569;
+  margin: 0;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.kop-text-box h1 {
+  font-size: 1.15rem;
+  font-weight: 900;
+  color: #0284C7;
+  margin: 2px 0;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.kop-text-box h3 {
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: #0F172A;
+  margin: 2px 0;
+  text-transform: uppercase;
+}
+
+.kop-text-box p {
+  font-size: 0.72rem;
+  color: #64748B;
+  margin: 1px 0;
+  line-height: 1.35;
+}
+
+.report-divider-double {
+  border-bottom: 3px double #0284C7;
+  margin: 0.75rem 0 1.25rem;
+}
+
+/* JUDUL DOKUMEN LAPORAN */
+.report-title-section {
+  text-align: center;
+  margin-bottom: 1.25rem;
+}
+
+.report-title-section h4 {
+  font-size: 0.95rem;
+  font-weight: 900;
+  color: #0F172A;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.report-doc-number,
+.report-meta-date {
+  display: block;
+  font-size: 0.75rem;
+  color: #64748B;
+  margin-top: 2px;
+}
+
+/* PARAMETER FILTER SUMMARY */
+.report-params {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  font-size: 0.75rem;
+  color: #334155;
+  background: #F0F7FF;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid rgba(2, 132, 199, 0.2);
+  border-radius: 8px;
+  margin-bottom: 1rem;
+}
+
+/* SUMMARY STATS TILES */
+.report-summary-box {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 0.6rem;
+  margin-bottom: 1.25rem;
+}
+
+.rep-stat-item {
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  padding: 0.6rem 0.75rem;
+  text-align: center;
+  border-radius: 8px;
+}
+
+.rep-stat-item span {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.rep-stat-item strong {
+  display: block;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: #0284C7;
+  margin-top: 2px;
+}
+
+/* TABEL LAPORAN RESMI */
+.report-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.75rem;
+  margin-bottom: 1.5rem;
+}
+
+.report-table th,
+.report-table td {
+  border: 1px solid #CBD5E1;
+  padding: 0.45rem 0.6rem;
+}
+
+.report-table th {
+  background: #F1F5F9;
+  font-weight: 800;
+  color: #0F172A;
+  text-align: left;
+}
+
+.report-table tr:nth-child(even) {
+  background-color: #F8FAFC;
+}
+
+/* STATUS BADGES */
+.status-pill {
+  display: inline-block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+}
+
+.status-pill.beroperasi {
+  background: rgba(16, 185, 129, 0.15);
+  color: #065F46;
+}
+
+.status-pill.perlu-service {
+  background: rgba(245, 158, 11, 0.15);
+  color: #92400E;
+}
+
+.status-pill.service {
+  background: rgba(2, 132, 199, 0.15);
+  color: #0369A1;
+}
+
+.status-pill.rusak {
+  background: rgba(239, 68, 68, 0.15);
+  color: #991B1B;
+}
+
+/* CATATAN RESMI */
+.report-notes {
+  font-size: 0.75rem;
+  color: #475569;
+  margin-bottom: 2rem;
+  line-height: 1.45;
+}
+
+.report-notes ol {
+  padding-left: 1.25rem;
+  margin-top: 0.35rem;
+}
+
+/* TANDA TANGAN RESMI */
+.report-signature-section {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 2rem;
+}
+
+.signature-box {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #0F172A;
+}
+
+.signature-role {
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.signature-space {
+  height: 55px;
+}
+
+.signature-name {
+  font-weight: 800;
+}
+
+/* ==========================================================
+   PRINT MEDIA QUERY FOR CLEAN A4 PAPER PRINTING
+   ========================================================== */
+@media print {
+  body {
+    background: #FFFFFF !important;
+    font-size: 10pt !important;
+  }
+
+  .page-header,
+  .no-print,
+  .sidebar,
+  .topbar,
+  .app-sidebar,
+  .app-topbar,
+  .laporan-control-card {
+    display: none !important;
+  }
+
+  .main-content,
+  .app-main,
+  .app-content {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .printable-report-sheet {
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    max-width: 100% !important;
+    margin: 0 !important;
+  }
+
+  .kop-logo-box img {
+    width: 60px !important;
+    height: 60px !important;
+    max-width: 60px !important;
+    max-height: 60px !important;
+  }
+
+  .report-table th,
+  .report-table td {
+    border-color: #64748B !important;
+  }
+}

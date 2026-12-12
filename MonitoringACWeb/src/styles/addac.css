@@ -1,0 +1,234 @@
+/* ==========================================================
+   TAMBAH AC STYLES (CLEAN WHITE PROFESSIONAL THEME)
+   ========================================================== */
+
+.add-page {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.add-layout-grid {
+  display: grid;
+  grid-template-columns: 1fr 340px;
+  gap: 24px;
+  align-items: start;
+}
+
+.form-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.form-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #EEF5F3;
+}
+
+.section-num {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--primary);
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.form-section-header h3 {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.form-section-header p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-field.full-width {
+  grid-column: span 2;
+}
+
+.form-field label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.form-field label span {
+  color: #DC2626;
+}
+
+.form-field input,
+.form-field select {
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  color: var(--text-main);
+  background: #FFFFFF;
+  outline: none;
+  transition: all 0.2s;
+}
+
+.form-field input:focus,
+.form-field select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 143, 122, 0.12);
+}
+
+.input-with-button {
+  display: flex;
+  gap: 10px;
+}
+
+.input-with-button input {
+  flex: 1;
+}
+
+.btn-gen {
+  background: #E8F7F4;
+  color: var(--primary-dark);
+  border: 1px solid #A0D9CE;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  font-size: 12.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.btn-gen:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.form-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid #EEF5F3;
+}
+
+/* STICKY PREVIEW */
+.preview-sticky {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 22px;
+  position: sticky;
+  top: 90px;
+  box-shadow: var(--shadow-sm);
+}
+
+.preview-sticky h3 {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.preview-sticky p {
+  font-size: 12px;
+  color: var(--text-muted);
+  margin-bottom: 16px;
+}
+
+.ac-preview-card {
+  background: #F4F8F7;
+  border: 1px solid #D5E5E1;
+  border-radius: var(--radius-md);
+  padding: 16px;
+}
+
+.ac-preview-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid #D5E5E1;
+  margin-bottom: 12px;
+}
+
+.preview-logo {
+  font-size: 24px;
+}
+
+.ac-preview-head strong {
+  display: block;
+  font-size: 14.5px;
+  color: var(--primary-dark);
+}
+
+.ac-preview-head span {
+  display: block;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.preview-details {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.p-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12.5px;
+}
+
+.p-row span {
+  color: var(--text-muted);
+}
+
+.p-row strong {
+  color: var(--text-main);
+  text-align: right;
+}
+
+.preview-footer {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed #CADED9;
+  text-align: center;
+}
+
+.preview-footer small {
+  font-size: 11px;
+  color: var(--primary);
+  font-weight: 600;
+}
+
+@media (max-width: 900px) {
+  .add-layout-grid {
+    grid-template-columns: 1fr;
+  }
+}

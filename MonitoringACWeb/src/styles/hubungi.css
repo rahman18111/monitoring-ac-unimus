@@ -1,0 +1,161 @@
+/* ==========================================================
+   HUBUNGI ADMIN STYLES
+   ========================================================== */
+
+.hubungi-page {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.contact-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+}
+
+.contact-channel-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 24px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.contact-channel-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+.channel-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  margin-bottom: 14px;
+}
+
+.whatsapp-channel .channel-icon { background: #D1FAE5; color: #059669; }
+.email-channel .channel-icon { background: #E0F2FE; color: #0284C7; }
+.ig-channel .channel-icon { background: #FCE7F3; color: #DB2777; }
+
+.contact-channel-card h3 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.contact-channel-card p {
+  font-size: 12.5px;
+  color: var(--text-muted);
+  margin: 6px 0 12px;
+  line-height: 1.4;
+}
+
+.contact-val {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--primary-dark);
+  margin-bottom: 16px;
+}
+
+.btn-channel {
+  width: 100%;
+  padding: 10px 16px;
+  border-radius: var(--radius-md);
+  font-size: 13px;
+  font-weight: 700;
+  display: inline-block;
+  transition: all 0.2s;
+}
+
+.btn-wa { background: #25D366; color: #FFFFFF; }
+.btn-wa:hover { background: #1EBE5D; }
+
+.btn-mail { background: #0284C7; color: #FFFFFF; }
+.btn-mail:hover { background: #0369A1; }
+
+.btn-ig { background: linear-gradient(135deg, #833AB4, #FD1D1D, #FCB045); color: #FFFFFF; }
+.btn-ig:hover { opacity: 0.9; }
+
+/* QUICK MESSAGE CARD */
+.quick-message-card {
+  background: #FFFFFF;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-lg);
+  padding: 28px;
+  box-shadow: var(--shadow-sm);
+}
+
+.quick-message-head h3 {
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.quick-message-head p {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 4px 0 20px;
+}
+
+.quick-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.form-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.q-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.q-field label {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+
+.q-field input, .q-field select, .q-field textarea {
+  padding: 10px 14px;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  color: var(--text-main);
+  background: #FFFFFF;
+  outline: none;
+  font-family: inherit;
+}
+
+.q-field input:focus, .q-field select:focus, .q-field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(0, 143, 122, 0.12);
+}
+
+.form-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+@media (max-width: 768px) {
+  .form-row-2 {
+    grid-template-columns: 1fr;
+  }
+}
