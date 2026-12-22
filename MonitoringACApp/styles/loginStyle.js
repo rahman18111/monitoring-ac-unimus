@@ -54,30 +54,30 @@ const styles = StyleSheet.create({
   =================================================== */
   logoBox: {
     alignItems: "center",
-    marginBottom: 16,
+    marginBottom: 18,
   },
 
   logoImage: {
-    width: 62,
-    height: 62,
+    width: 64,
+    height: 64,
     resizeMode: "contain",
-    marginBottom: 8,
+    marginBottom: 10,
   },
 
   logo: {
-    fontSize: 20,
-    fontWeight: "900",
+    fontSize: 19,
+    fontWeight: "700",
     color: "#FFFFFF",
-    letterSpacing: 1.5,
+    letterSpacing: 0.6,
     textAlign: "center",
   },
 
   institution: {
-    fontSize: 9.5,
-    fontWeight: "700",
+    fontSize: 10,
+    fontWeight: "500",
     color: "#BAE6FD",
-    letterSpacing: 0.8,
-    marginTop: 3,
+    letterSpacing: 0.5,
+    marginTop: 4,
     textTransform: "uppercase",
     textAlign: "center",
   },
@@ -92,11 +92,11 @@ const styles = StyleSheet.create({
 
   roleLabel: {
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#BAE6FD",
-    letterSpacing: 1,
+    letterSpacing: 0.6,
     textTransform: "uppercase",
-    marginBottom: 8,
+    marginBottom: 10,
     textAlign: "center",
   },
 
@@ -112,7 +112,7 @@ const styles = StyleSheet.create({
 
   roleTab: {
     flex: 1,
-    paddingVertical: 9,
+    paddingVertical: 10,
     alignItems: "center",
     justifyContent: "center",
     borderRadius: 10,
@@ -128,14 +128,14 @@ const styles = StyleSheet.create({
   },
 
   roleTabText: {
-    fontSize: 13,
-    fontWeight: "700",
+    fontSize: 13.5,
+    fontWeight: "500",
     color: "#94A3B8",
   },
 
   roleTabTextActive: {
     color: "#FFFFFF",
-    fontWeight: "900",
+    fontWeight: "600",
   },
 
 
@@ -195,9 +195,9 @@ const styles = StyleSheet.create({
 
   buttonText: {
     color: "#FFFFFF",
-    fontSize: 14.5,
-    fontWeight: "900",
-    letterSpacing: 1.5,
+    fontSize: 14,
+    fontWeight: "600",
+    letterSpacing: 0.8,
   },
 
   /* ===================================================
@@ -206,10 +206,10 @@ const styles = StyleSheet.create({
   footer: {
     textAlign: "center",
     color: "#BAE6FD",
-    marginTop: 16,
-    fontSize: 10.5,
-    fontWeight: "500",
-    lineHeight: 15,
+    marginTop: 18,
+    fontSize: 11,
+    fontWeight: "400",
+    lineHeight: 16,
   },
 });
 

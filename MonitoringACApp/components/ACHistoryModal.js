@@ -414,7 +414,7 @@ const styles = StyleSheet.create({
     backgroundColor: "#E0F2FE",
     color: "#0284C7",
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "600",
     paddingHorizontal: 8,
     paddingVertical: 2,
     borderRadius: 6,
@@ -432,7 +432,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 14,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
     marginTop: 2,
   },
@@ -467,7 +467,7 @@ const styles = StyleSheet.create({
   },
   statVal: {
     fontSize: 13,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
     marginTop: 1,
   },
@@ -663,7 +663,7 @@ const styles = StyleSheet.create({
   },
   cardTitle: {
     fontSize: 12,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
   },
   cardDesc: {

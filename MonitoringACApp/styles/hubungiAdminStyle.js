@@ -59,7 +59,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 18,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
   },
@@ -185,7 +185,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 20,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -222,7 +222,7 @@ const styles = StyleSheet.create({
   contactTitle: {
     fontSize: 16,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
   },
@@ -349,7 +349,7 @@ const styles = StyleSheet.create({
   contactLabel: {
     fontSize: 13,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -440,7 +440,7 @@ const styles = StyleSheet.create({
   infoTitle: {
     fontSize: 12,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   footerTitle: {
     fontSize: 11,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#42635C",
   },

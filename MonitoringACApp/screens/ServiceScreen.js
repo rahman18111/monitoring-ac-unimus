@@ -7,7 +7,6 @@ import {
   TextInput,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
   StatusBar,
   RefreshControl,
 } from "react-native";
@@ -18,16 +17,19 @@ import ACHistoryModal from "../components/ACHistoryModal";
 import DetailLaporanMobileModal from "../components/DetailLaporanMobileModal";
 import QRScannerModal from "../components/QRScannerModal";
 import { useAppTheme } from "../context/ThemeContext";
+import { getRoleStatusDisplay } from "../utils/statusHelper";
 
 export default function ServiceScreen({
   user,
   acData = [],
   onUpdateAC,
   loading: mainLoading = false,
+  mode = "tugas", // 'tugas' | 'riwayat' | 'laporan_masuk' | 'penugasan' | 'validasi_hasil'
 }) {
   const { isDark } = useAppTheme();
   const styles = useMemo(() => getStyles(isDark), [isDark]);
-  const role = String(user?.role || "petugas").trim().toLowerCase();
+  const rawRole = String(user?.role || "petugas").trim().toLowerCase();
+  const role = rawRole === "teknisi" ? "petugas" : rawRole;
 
   // TOP SEGMENTED TAB ('tugas' | 'jadwal')
   const [activeTab, setActiveTab] = useState("tugas");
@@ -45,9 +47,13 @@ export default function ServiceScreen({
   const [scheduleFilter, setScheduleFilter] = useState("Semua");
   const [selectedHistoryAC, setSelectedHistoryAC] = useState(null);
 
+  useEffect(() => {
+    setActiveTab("tugas");
+    setTicketFilter("Semua");
+  }, [mode]);
+
   // STATUS HELPERS
   const normalizeStatus = (s) => String(s || "").trim().toLowerCase();
-  const isOperating = (s) => ["beroperasi", "baik", "normal", "aktif"].includes(normalizeStatus(s));
   const isNeedService = (s) => ["perlu service", "perlu servis"].includes(normalizeStatus(s));
   const isService = (s) => ["service", "servis", "dalam service", "dalam servis", "perbaikan"].includes(normalizeStatus(s));
 
@@ -119,26 +125,56 @@ export default function ServiceScreen({
     if (onUpdateAC) await onUpdateAC();
   };
 
-  // TICKETS COUNTER STATS
-  const activeJobsCount = useMemo(() => {
-    return reports.filter((r) =>
-      ["Ditugaskan", "Dalam Pemeriksaan", "Dalam Perbaikan", "Perlu Perbaikan Ulang", "Menunggu Validasi Admin", "Menunggu Validasi Hasil Perbaikan"].includes(r.status)
-    ).length;
-  }, [reports]);
+  // MODE-SCOPED REPORTS
+  const scopedReports = useMemo(() => {
+    if (mode === "riwayat") {
+      return reports.filter((t) => t.status === "Selesai" || t.status === "Menunggu Validasi Hasil Perbaikan");
+    }
+    if (mode === "laporan_masuk") {
+      return reports.filter((t) => t.status === "Menunggu Validasi Admin" || t.status === "Menunggu" || t.status === "Ditolak");
+    }
+    if (mode === "penugasan") {
+      return reports.filter((t) =>
+        ["Menunggu Validasi Admin", "Ditugaskan", "Dalam Perjalanan", "Dalam Pemeriksaan", "Menunggu Validasi Temuan & Biaya", "Dalam Perbaikan", "Perlu Perbaikan Ulang"].includes(t.status)
+      );
+    }
+    if (mode === "validasi_hasil") {
+      return reports.filter((t) =>
+        t.status === "Menunggu Validasi Hasil Perbaikan" ||
+        t.status === "Menunggu Validasi Temuan & Biaya" ||
+        t.status === "Selesai"
+      );
+    }
+    if (mode === "tugas" && role === "petugas") {
+      return reports.filter((t) => t.status !== "Selesai" && t.status !== "Ditolak");
+    }
+    return reports;
+  }, [reports, mode, role]);
 
   // FILTERED TICKETS
   const filteredTickets = useMemo(() => {
-    let result = [...reports];
+    let result = [...scopedReports];
 
     // Status filter
     if (ticketFilter !== "Semua") {
       result = result.filter((t) => {
-        if (ticketFilter === "Ditugaskan") return t.status === "Ditugaskan";
-        if (ticketFilter === "Dalam Pengerjaan")
-          return t.status === "Dalam Pemeriksaan" || t.status === "Dalam Perbaikan";
+        if (ticketFilter === "Tugas Baru" || ticketFilter === "Ditugaskan") return t.status === "Ditugaskan";
+        if (ticketFilter === "Dalam Perjalanan") return t.status === "Dalam Perjalanan";
+        if (ticketFilter === "Pemeriksaan")
+          return t.status === "Dalam Pemeriksaan" || t.status === "Menunggu Validasi Temuan & Biaya";
+        if (ticketFilter === "Diperbaiki" || ticketFilter === "Dalam Pengerjaan")
+          return (
+            t.status === "Dalam Pemeriksaan" ||
+            t.status === "Menunggu Validasi Temuan & Biaya" ||
+            t.status === "Dalam Perbaikan"
+          );
         if (ticketFilter === "Perlu Revisi") return t.status === "Perlu Perbaikan Ulang";
         if (ticketFilter === "Menunggu Validasi")
-          return t.status === "Menunggu Validasi Admin" || t.status === "Menunggu Validasi Hasil Perbaikan";
+          return (
+            t.status === "Menunggu Validasi Admin" ||
+            t.status === "Menunggu Validasi Temuan & Biaya" ||
+            t.status === "Menunggu Validasi Hasil Perbaikan"
+          );
         if (ticketFilter === "Selesai") return t.status === "Selesai";
         return true;
       });
@@ -154,7 +190,7 @@ export default function ServiceScreen({
     }
 
     return result;
-  }, [reports, ticketFilter, ticketSearch]);
+  }, [scopedReports, ticketFilter, ticketSearch]);
 
   // JADWAL DATA & COUNTERS
   const serviceData = useMemo(() => (Array.isArray(acData) ? acData.filter(Boolean) : []), [acData]);
@@ -189,29 +225,6 @@ export default function ServiceScreen({
     return result;
   }, [serviceData, scheduleFilter, scheduleSearch]);
 
-  // STATUS BADGE STYLING HELPER
-  const getBadgeStyle = (status) => {
-    switch (status) {
-      case "Ditugaskan":
-        return { badge: styles.badgeCyan, text: { color: "#0891B2" } };
-      case "Dalam Pemeriksaan":
-      case "Dalam Perbaikan":
-        return { badge: styles.badgeBlue, text: { color: "#0284C7" } };
-      case "Menunggu Validasi Admin":
-        return { badge: styles.badgeAmber, text: { color: "#D97706" } };
-      case "Menunggu Validasi Hasil Perbaikan":
-        return { badge: styles.badgeIndigo, text: { color: "#4F46E5" } };
-      case "Perlu Perbaikan Ulang":
-        return { badge: styles.badgeRed, text: { color: "#DC2626" } };
-      case "Selesai":
-        return { badge: styles.badgeGreen, text: { color: "#16A34A" } };
-      case "Ditolak":
-        return { badge: styles.badgeGray, text: { color: "#64748B" } };
-      default:
-        return { badge: styles.badgeBlue, text: { color: "#0284C7" } };
-    }
-  };
-
   return (
     <SafeAreaView style={styles.container}>
       <StatusBar barStyle={isDark ? "light-content" : "dark-content"} />
@@ -227,77 +240,36 @@ export default function ServiceScreen({
           />
         }
       >
-        {/* HEADER */}
+        {/* HEADER RINGKAS SESUAI MODE */}
         <View style={styles.header}>
           <View style={styles.headerRow}>
             <View>
-              <Text style={styles.title}>Service & Pemeliharaan</Text>
+              <Text style={styles.title}>
+                {mode === "riwayat"
+                  ? "Riwayat Pekerjaan"
+                  : mode === "laporan_masuk"
+                  ? "Laporan Masuk"
+                  : mode === "penugasan"
+                  ? "Penugasan Teknisi"
+                  : mode === "validasi_hasil"
+                  ? "Validasi Hasil Perbaikan"
+                  : role === "petugas"
+                  ? "Tugas Saya"
+                  : "Kelola Tiket AC"}
+              </Text>
               <Text style={styles.subtitle}>
-                {role === "petugas"
-                  ? "Tugas penanganan kerusakan & jadwal pemeliharaan AC"
-                  : role === "administrator"
-                  ? "Validasi penanganan kerusakan & jadwal servis unit"
-                  : "Status pelaporan kerusakan & kondisi unit AC"}
+                {mode === "riwayat"
+                  ? "Daftar pekerjaan perbaikan yang telah selesai"
+                  : mode === "laporan_masuk"
+                  ? "Periksa & validasi laporan kerusakan baru"
+                  : mode === "penugasan"
+                  ? "Tentukan teknisi dan pantau pengerjaan"
+                  : mode === "validasi_hasil"
+                  ? "Verifikasi hasil pekerjaan sebelum unit beroperasi"
+                  : "Pindai QR unit di lokasi untuk memulai pemeriksaan"}
               </Text>
             </View>
           </View>
-
-          <View style={styles.roleBadge}>
-            <MaterialCommunityIcons
-              name={role === "petugas" ? "tools" : role === "administrator" ? "shield-account" : "account-school"}
-              size={14}
-              color={isDark ? "#38BDF8" : "#0284C7"}
-            />
-            <Text style={styles.roleBadgeText}>
-              {role === "petugas"
-                ? `Teknisi: ${user?.nama || "Sarpras"}`
-                : role === "administrator"
-                ? `Admin: ${user?.nama || "Sarpras"}`
-                : `Pelapor: ${user?.nama || "Civitas"}`}
-            </Text>
-          </View>
-        </View>
-
-        {/* TOP SEGMENTED TAB SWITCH */}
-        <View style={styles.tabSwitchWrapper}>
-          <TouchableOpacity
-            style={[styles.tabSwitchBtn, activeTab === "tugas" && styles.tabSwitchBtnActive]}
-            onPress={() => setActiveTab("tugas")}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons
-              name={role === "petugas" ? "wrench-outline" : "clipboard-text-clock-outline"}
-              size={16}
-              color={activeTab === "tugas" ? "#FFFFFF" : isDark ? "#94A3B8" : "#64748B"}
-            />
-            <Text style={[styles.tabSwitchText, activeTab === "tugas" && styles.tabSwitchTextActive]}>
-              {role === "petugas"
-                ? "Tugas Perbaikan"
-                : role === "administrator"
-                ? "Tiket & Validasi"
-                : "Laporan Saya"}
-            </Text>
-            {activeJobsCount > 0 && (
-              <View style={styles.tabBadge}>
-                <Text style={styles.tabBadgeText}>{activeJobsCount}</Text>
-              </View>
-            )}
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            style={[styles.tabSwitchBtn, activeTab === "jadwal" && styles.tabSwitchBtnActive]}
-            onPress={() => setActiveTab("jadwal")}
-            activeOpacity={0.8}
-          >
-            <MaterialCommunityIcons
-              name="calendar-clock-outline"
-              size={16}
-              color={activeTab === "jadwal" ? "#FFFFFF" : isDark ? "#94A3B8" : "#64748B"}
-            />
-            <Text style={[styles.tabSwitchText, activeTab === "jadwal" && styles.tabSwitchTextActive]}>
-              Jadwal Servis Berkala
-            </Text>
-          </TouchableOpacity>
         </View>
 
         {/* ==================================================
@@ -332,7 +304,10 @@ export default function ServiceScreen({
             {/* FILTER BUTTONS TIKET */}
             <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ marginBottom: 10 }}>
               <View style={{ flexDirection: "row", gap: 6 }}>
-                {["Semua", "Ditugaskan", "Dalam Pengerjaan", "Perlu Revisi", "Menunggu Validasi", "Selesai"].map((tab) => (
+                {(role === "petugas" && mode === "tugas"
+                  ? ["Semua", "Tugas Baru", "Dalam Perjalanan", "Pemeriksaan", "Diperbaiki", "Perlu Revisi"]
+                  : ["Semua", "Menunggu Validasi", "Ditugaskan", "Dalam Pengerjaan", "Perlu Revisi", "Selesai"]
+                ).map((tab) => (
                   <TouchableOpacity
                     key={tab}
                     style={[styles.filterButton, ticketFilter === tab && styles.filterButtonActive]}
@@ -349,24 +324,24 @@ export default function ServiceScreen({
             {/* COUNTER TILES TIKET */}
             <View style={styles.counterRow}>
               <View style={styles.counterBox}>
-                <Text style={styles.counterVal}>{reports.length}</Text>
-                <Text style={styles.counterLbl}>Total Tiket</Text>
+                <Text style={styles.counterVal}>{scopedReports.length}</Text>
+                <Text style={styles.counterLbl}>Total</Text>
               </View>
               <View style={styles.counterBox}>
                 <Text style={[styles.counterVal, { color: "#0284C7" }]}>
-                  {reports.filter((r) => r.status === "Ditugaskan").length}
+                  {scopedReports.filter((r) => r.status === "Ditugaskan" || r.status === "Menunggu Validasi Admin").length}
                 </Text>
-                <Text style={styles.counterLbl}>Ditugaskan</Text>
+                <Text style={styles.counterLbl}>{role === "petugas" ? "Tugas Baru" : "Antrian"}</Text>
               </View>
               <View style={styles.counterBox}>
                 <Text style={[styles.counterVal, { color: "#F59E0B" }]}>
-                  {reports.filter((r) => r.status === "Dalam Pemeriksaan" || r.status === "Dalam Perbaikan").length}
+                  {scopedReports.filter((r) => ["Dalam Perjalanan", "Dalam Pemeriksaan", "Dalam Perbaikan"].includes(r.status)).length}
                 </Text>
-                <Text style={styles.counterLbl}>Dikerjakan</Text>
+                <Text style={styles.counterLbl}>Proses</Text>
               </View>
               <View style={styles.counterBox}>
                 <Text style={[styles.counterVal, { color: "#10B981" }]}>
-                  {reports.filter((r) => r.status === "Selesai").length}
+                  {scopedReports.filter((r) => r.status === "Selesai").length}
                 </Text>
                 <Text style={styles.counterLbl}>Selesai</Text>
               </View>
@@ -389,7 +364,7 @@ export default function ServiceScreen({
               </View>
             ) : (
               filteredTickets.map((ticket) => {
-                const bStyle = getBadgeStyle(ticket.status);
+                const stDisplay = getRoleStatusDisplay(ticket.status, role);
                 const hasRevisi = ticket.status === "Perlu Perbaikan Ulang" && ticket.catatan_revisi_admin;
                 const hasInstruksi = ticket.instruksi_admin && ticket.instruksi_admin.trim() !== "";
 
@@ -405,8 +380,8 @@ export default function ServiceScreen({
                         <Text style={styles.ticketDateText}>{formatDate(ticket.tanggal_lapor || ticket.created_at)}</Text>
                       </View>
 
-                      <View style={[styles.statusBadge, bStyle.badge]}>
-                        <Text style={[styles.statusText, bStyle.text]}>{ticket.status}</Text>
+                      <View style={[styles.statusBadge, { backgroundColor: stDisplay.bg, borderColor: stDisplay.border, borderWidth: 1 }]}>
+                        <Text style={[styles.statusText, { color: stDisplay.color }]}>{stDisplay.label}</Text>
                       </View>
                     </View>
 

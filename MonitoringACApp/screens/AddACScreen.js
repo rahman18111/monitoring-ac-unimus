@@ -378,17 +378,6 @@ export default function AddACScreen({
 
           <View style={styles.formHeader}>
 
-            <View style={styles.formHeaderIcon}>
-
-              <MaterialCommunityIcons
-                name="hvac"
-                size={20}
-                color="#0284C7"
-              />
-
-            </View>
-
-
             <View>
 
               <Text style={styles.formTitle}>

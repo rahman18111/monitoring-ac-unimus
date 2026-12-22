@@ -233,7 +233,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 16,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   closeBtn: {
     padding: 6,
@@ -291,7 +291,7 @@ const styles = StyleSheet.create({
   },
   notifTitle: {
     fontSize: 12.5,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   notifMsg: {
     fontSize: 11.5,
@@ -317,7 +317,7 @@ const styles = StyleSheet.create({
   },
   btnBottomCloseText: {
     color: "#FFFFFF",
-    fontWeight: "800",
+    fontWeight: "600",
     fontSize: 13,
     letterSpacing: 0.3,
   },

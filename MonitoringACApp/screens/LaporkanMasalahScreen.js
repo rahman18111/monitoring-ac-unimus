@@ -23,6 +23,7 @@ import QRScannerModal from "../components/QRScannerModal";
 import DetailLaporanMobileModal from "../components/DetailLaporanMobileModal";
 import ACHistoryModal from "../components/ACHistoryModal";
 import { useAppTheme } from "../context/ThemeContext";
+import { getRoleStatusDisplay } from "../utils/statusHelper";
 
 const JENIS_MASALAH_OPTIONS = [
   "AC tidak menyala",
@@ -37,11 +38,12 @@ export default function LaporkanMasalahScreen({
   user,
   acData = [],
   initialSelectedAC = null,
+  initialTab = "buat",
   onRefreshParent,
 }) {
   const { isDark } = useAppTheme();
   const styles = useMemo(() => getStyles(isDark), [isDark]);
-  const [activeTab, setActiveTab] = useState("buat"); // 'buat' | 'riwayat'
+  const [activeTab, setActiveTab] = useState(initialTab); // 'buat' | 'riwayat'
 
   // Form State
   const [selectedAcId, setSelectedAcId] = useState(
@@ -53,6 +55,19 @@ export default function LaporkanMasalahScreen({
   const [selectedPhoto, setSelectedPhoto] = useState(null); // { uri, base64 }
   const [submitting, setSubmitting] = useState(false);
 
+  // Sync tab & preselected AC when navigated from BottomMenu or QR Scan
+  useEffect(() => {
+    if (initialTab) setActiveTab(initialTab);
+  }, [initialTab]);
+
+  useEffect(() => {
+    if (initialSelectedAC?.id) {
+      setSelectedAcId(initialSelectedAC.id);
+    } else if (!selectedAcId && acData.length > 0 && acData[0]?.id) {
+      setSelectedAcId(acData[0].id);
+    }
+  }, [initialSelectedAC, acData, selectedAcId]);
+
   // History State
   const [myReports, setMyReports] = useState([]);
   const [loadingReports, setLoadingReports] = useState(false);
@@ -63,8 +78,9 @@ export default function LaporkanMasalahScreen({
   const [selectedHistoryAC, setSelectedHistoryAC] = useState(null);
   const [verifyingTicketLap, setVerifyingTicketLap] = useState(null);
 
+  const roleLower = String(user?.role || "").trim().toLowerCase();
   const isTeknisiOrAdmin =
-    user?.role === "petugas" || user?.role === "administrator";
+    roleLower === "petugas" || roleLower === "teknisi" || roleLower === "administrator";
 
   // Filter AC list for selection
   const filteredACList = useMemo(() => {
@@ -208,55 +224,6 @@ export default function LaporkanMasalahScreen({
     }
   };
 
-  // Handle Update Report Status (for Teknisi on Mobile)
-  const handleTeknisiAction = (reportItem, targetStatus) => {
-    Alert.prompt
-      ? Alert.prompt(
-          `Ubah Status ke ${targetStatus}`,
-          "Masukkan catatan perbaikan:",
-          [
-            { text: "Batal", style: "cancel" },
-            {
-              text: "Simpan",
-              onPress: (catatan) =>
-                executeTeknisiUpdate(reportItem, targetStatus, catatan),
-            },
-          ],
-          "plain-text",
-          targetStatus === "Diproses"
-            ? "Teknisi sedang memeriksa unit."
-            : "Perbaikan AC selesai."
-        )
-      : executeTeknisiUpdate(
-          reportItem,
-          targetStatus,
-          targetStatus === "Diproses"
-            ? "Teknisi sedang memeriksa unit."
-            : "Perbaikan AC selesai."
-        );
-  };
-
-  const executeTeknisiUpdate = async (reportItem, targetStatus, catatan) => {
-    try {
-      const res = await API.post("update_laporan_masalah.php", {
-        id: reportItem.id,
-        status: targetStatus,
-        catatan_petugas: catatan || "",
-        teknisi_id: user?.id || 0,
-      });
-
-      if (res.data?.success) {
-        Alert.alert("Berhasil", `Laporan #${reportItem.id} diubah ke '${targetStatus}'.`);
-        loadReports();
-        if (onRefreshParent) onRefreshParent();
-      } else {
-        Alert.alert("Gagal", res.data?.message || "Gagal memperbarui status laporan.");
-      }
-    } catch (err) {
-      Alert.alert("Error", err?.response?.data?.message || "Gagal menghubungi server.");
-    }
-  };
-
   const formatDate = (val) => {
     if (!val) return "-";
     const d = new Date(String(val).replace(" ", "T"));
@@ -365,7 +332,7 @@ export default function LaporkanMasalahScreen({
               activeOpacity={0.8}
             >
               <MaterialCommunityIcons name="qrcode-scan" size={20} color="#FFFFFF" />
-              <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 13, letterSpacing: 0.3 }}>
+              <Text style={{ color: "#FFFFFF", fontWeight: "600", fontSize: 13, letterSpacing: 0.3 }}>
                 Pindai QR Code Unit AC
               </Text>
             </TouchableOpacity>
@@ -570,30 +537,14 @@ export default function LaporkanMasalahScreen({
               </View>
             ) : (
               myReports.map((item) => {
-                const badgeStyle =
-                  item.status === "Menunggu"
-                    ? styles.statusBadgeMenunggu
-                    : item.status === "Diproses"
-                    ? styles.statusBadgeDiproses
-                    : item.status === "Selesai"
-                    ? styles.statusBadgeSelesai
-                    : styles.statusBadgeDitolak;
-
-                const textStyle =
-                  item.status === "Menunggu"
-                    ? styles.statusTextMenunggu
-                    : item.status === "Diproses"
-                    ? styles.statusTextDiproses
-                    : item.status === "Selesai"
-                    ? styles.statusTextSelesai
-                    : styles.statusTextDitolak;
+                const stDisplay = getRoleStatusDisplay(item.status, user?.role || "mahasiswa");
 
                 return (
                   <View key={item.id} style={styles.reportCard}>
                     {/* CARD HEADER */}
                     <View style={styles.reportHeader}>
                       <View style={{ flex: 1 }}>
-                        <Text style={{ fontSize: 11, fontWeight: "800", color: "#0284C7", marginBottom: 2 }}>
+                        <Text style={{ fontSize: 11, fontWeight: "600", color: "#0284C7", marginBottom: 2 }}>
                           {item.nomor_tiket || `Tiket #${item.id}`}
                         </Text>
                         <Text style={styles.reportUnit}>
@@ -618,9 +569,14 @@ export default function LaporkanMasalahScreen({
                       </View>
 
                       {/* BADGE STATUS */}
-                      <View style={[styles.statusBadge, badgeStyle]}>
-                        <Text style={[styles.statusText, textStyle]}>
-                          {item.status}
+                      <View
+                        style={[
+                          styles.statusBadge,
+                          { backgroundColor: stDisplay.bg, borderColor: stDisplay.border, borderWidth: 1 },
+                        ]}
+                      >
+                        <Text style={[styles.statusText, { color: stDisplay.color }]}>
+                          {stDisplay.label}
                         </Text>
                       </View>
                     </View>
@@ -685,7 +641,7 @@ export default function LaporkanMasalahScreen({
                       activeOpacity={0.8}
                     >
                       <MaterialCommunityIcons name="timeline-text-outline" size={16} color="#FFFFFF" />
-                      <Text style={{ color: "#FFFFFF", fontWeight: "800", fontSize: 12 }}>
+                      <Text style={{ color: "#FFFFFF", fontWeight: "600", fontSize: 12 }}>
                         {isTeknisiOrAdmin ? "Detail Alur & Tindakan Teknisi" : "Pantau Perkembangan & Tahapan"}
                       </Text>
                     </TouchableOpacity>

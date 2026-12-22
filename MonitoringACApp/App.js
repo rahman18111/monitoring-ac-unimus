@@ -1,6 +1,8 @@
 import "react-native-gesture-handler";
 
-import React from "react";
+import React, { useEffect, useState } from "react";
+import { View, ActivityIndicator } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   NavigationContainer,
@@ -43,6 +45,42 @@ const Stack = createNativeStackNavigator();
 // ==================================================
 
 export default function App() {
+  const [booting, setBooting] = useState(true);
+  const [initialUser, setInitialUser] = useState(null);
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem("@current_user")
+      .then((raw) => {
+        if (!mounted || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.id && parsed.role) {
+          setInitialUser(parsed);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (mounted) setBooting(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  if (booting) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#0B1526",
+        }}
+      >
+        <ActivityIndicator size="large" color="#38BDF8" />
+      </View>
+    );
+  }
 
   return (
 
@@ -50,7 +88,7 @@ export default function App() {
       <NavigationContainer>
 
         <Stack.Navigator
-          initialRouteName="Login"
+          initialRouteName={initialUser ? "Main" : "Login"}
           screenOptions={{
             headerShown: false,
             animation: "slide_from_right",
@@ -94,6 +132,7 @@ export default function App() {
           <Stack.Screen
             name="Main"
             component={MainScreen}
+            initialParams={initialUser ? { user: initialUser } : undefined}
           />
 
 

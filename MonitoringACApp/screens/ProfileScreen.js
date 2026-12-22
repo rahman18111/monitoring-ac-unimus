@@ -12,6 +12,7 @@ import {
 import { LinearGradient } from "expo-linear-gradient";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAppTheme } from "../context/ThemeContext";
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import styles from "../styles/profileStyle";
 
 export default function ProfileScreen({ navigation, user }) {
@@ -49,7 +50,12 @@ export default function ProfileScreen({ navigation, user }) {
         {
           text: "Keluar",
           style: "destructive",
-          onPress: () => {
+          onPress: async () => {
+            try {
+              await AsyncStorage.removeItem("@current_user");
+            } catch {
+              // ignore storage error
+            }
             navigation.replace("Login");
           },
         },
@@ -118,7 +124,7 @@ export default function ProfileScreen({ navigation, user }) {
           <Text
             style={{
               fontSize: 20,
-              fontWeight: "900",
+              fontWeight: "700",
               color: "#FFFFFF",
               letterSpacing: 0.3,
             }}
@@ -149,7 +155,7 @@ export default function ProfileScreen({ navigation, user }) {
               <Text
                 style={{
                   fontSize: 11,
-                  fontWeight: "800",
+                  fontWeight: "600",
                   color: "#FFFFFF",
                 }}
               >
@@ -305,7 +311,7 @@ export default function ProfileScreen({ navigation, user }) {
               <Text
                 style={{
                   fontSize: 10.5,
-                  fontWeight: "800",
+                  fontWeight: "600",
                   color: isDark ? "#38BDF8" : "#0284C7",
                 }}
               >

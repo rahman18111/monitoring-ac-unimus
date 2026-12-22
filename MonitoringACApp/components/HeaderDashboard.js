@@ -4,8 +4,8 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { useAppTheme } from "../context/ThemeContext";
 
 export default function HeaderDashboard({
-  menuName = "",
-  onNotificationPress = () => { },
+  unreadCount = 0,
+  onNotificationPress = () => {},
 }) {
   const { isDark } = useAppTheme();
   const [currentDate, setCurrentDate] = useState("");
@@ -59,35 +59,23 @@ export default function HeaderDashboard({
           marginBottom: 12,
         }}
       >
-        {/* KIRI: LOGO DALAM KOTAK KACA LEMBUT & IDENTITAS */}
+        {/* KIRI: LOGO & IDENTITAS */}
         <View style={{ flexDirection: "row", alignItems: "center", flex: 1 }}>
           <View
             style={{
-              width: 48,
-              height: 48,
-              borderRadius: 16,
-              backgroundColor: isDark
-                ? "rgba(30, 41, 59, 0.90)"
-                : "rgba(255, 255, 255, 0.90)",
-              borderWidth: 1.5,
-              borderColor: isDark
-                ? "rgba(56, 189, 248, 0.35)"
-                : "rgba(186, 230, 253, 0.9)",
+              width: 44,
+              height: 44,
+              backgroundColor: "transparent",
               alignItems: "center",
               justifyContent: "center",
               marginRight: 12,
-              shadowColor: isDark ? "#38BDF8" : "#0284C7",
-              shadowOffset: { width: 0, height: 4 },
-              shadowOpacity: 0.12,
-              shadowRadius: 8,
-              elevation: 4,
             }}
           >
             <Image
               source={require("../assets/logo_unimus.png")}
               style={{
-                width: 34,
-                height: 34,
+                width: 42,
+                height: 42,
                 resizeMode: "contain",
               }}
             />
@@ -97,27 +85,27 @@ export default function HeaderDashboard({
             <View style={{ flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 6 }}>
               <Text
                 style={{
-                  fontSize: 18,
-                  fontWeight: "900",
+                  fontSize: 17,
+                  fontWeight: "700",
                   color: isDark ? "#F8FAFC" : "#0F172A",
-                  letterSpacing: -0.2,
+                  letterSpacing: 0,
                 }}
               >
                 Monitoring AC
               </Text>
             </View>
 
-            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 2 }}>
+            <View style={{ flexDirection: "row", alignItems: "center", marginTop: 3 }}>
               <MaterialCommunityIcons
                 name="office-building-marker"
                 size={13}
                 color={isDark ? "#38BDF8" : "#0284C7"}
-                style={{ marginRight: 4 }}
+                style={{ marginRight: 5 }}
               />
               <Text
                 style={{
-                  fontSize: 12,
-                  fontWeight: "700",
+                  fontSize: 11.5,
+                  fontWeight: "500",
                   color: isDark ? "#38BDF8" : "#0284C7",
                 }}
               >
@@ -126,6 +114,48 @@ export default function HeaderDashboard({
             </View>
           </View>
         </View>
+
+        {/* KANAN: TOMBOL NOTIFIKASI */}
+        <TouchableOpacity
+          onPress={onNotificationPress}
+          activeOpacity={0.8}
+          style={{
+            width: 42,
+            height: 42,
+            borderRadius: 14,
+            backgroundColor: isDark ? "rgba(30, 41, 59, 0.90)" : "rgba(255, 255, 255, 0.92)",
+            borderWidth: 1.2,
+            borderColor: isDark ? "rgba(56, 189, 248, 0.3)" : "rgba(186, 230, 253, 0.9)",
+            alignItems: "center",
+            justifyContent: "center",
+          }}
+        >
+          <MaterialCommunityIcons
+            name={unreadCount > 0 ? "bell-ring-outline" : "bell-outline"}
+            size={21}
+            color={isDark ? "#38BDF8" : "#0284C7"}
+          />
+          {unreadCount > 0 && (
+            <View
+              style={{
+                position: "absolute",
+                top: 6,
+                right: 6,
+                minWidth: 15,
+                height: 15,
+                borderRadius: 8,
+                backgroundColor: "#EF4444",
+                alignItems: "center",
+                justifyContent: "center",
+                paddingHorizontal: 3,
+              }}
+            >
+              <Text style={{ color: "#FFFFFF", fontSize: 9.5, fontWeight: "700" }}>
+                {unreadCount > 9 ? "9+" : unreadCount}
+              </Text>
+            </View>
+          )}
+        </TouchableOpacity>
       </View>
 
       {/* ==================================================
@@ -135,6 +165,7 @@ export default function HeaderDashboard({
         style={{
           flexDirection: "row",
           alignItems: "center",
+          justifyContent: "space-between",
           gap: 8,
         }}
       >
@@ -147,8 +178,8 @@ export default function HeaderDashboard({
             backgroundColor: isDark
               ? "rgba(15, 23, 42, 0.85)"
               : "rgba(255, 255, 255, 0.85)",
-            paddingHorizontal: 10,
-            paddingVertical: 7,
+            paddingHorizontal: 11,
+            paddingVertical: 8,
             borderRadius: 14,
             borderWidth: 1.2,
             borderColor: isDark
@@ -169,8 +200,8 @@ export default function HeaderDashboard({
           />
           <Text
             style={{
-              fontSize: 11,
-              fontWeight: "700",
+              fontSize: 11.5,
+              fontWeight: "500",
               color: isDark ? "#E2E8F0" : "#334155",
             }}
             numberOfLines={1}
@@ -187,8 +218,8 @@ export default function HeaderDashboard({
             backgroundColor: isDark
               ? "rgba(15, 23, 42, 0.85)"
               : "rgba(255, 255, 255, 0.85)",
-            paddingHorizontal: 10,
-            paddingVertical: 7,
+            paddingHorizontal: 11,
+            paddingVertical: 8,
             borderRadius: 14,
             borderWidth: 1.2,
             borderColor: isDark
@@ -209,8 +240,8 @@ export default function HeaderDashboard({
           />
           <Text
             style={{
-              fontSize: 11,
-              fontWeight: "700",
+              fontSize: 11.5,
+              fontWeight: "500",
               color: isDark ? "#E2E8F0" : "#334155",
             }}
           >

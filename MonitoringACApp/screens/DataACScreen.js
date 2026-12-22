@@ -71,12 +71,9 @@ export default function DataACScreen({
   const { isDark } = useAppTheme();
   const styles = useMemo(() => getStyles(isDark), [isDark]);
 
-  const isMahasiswa = [
-    "mahasiswa",
-    "pelapor",
-    "user",
-    "student",
-  ].includes(String(user?.role || "").trim().toLowerCase());
+  const userRole = String(user?.role || "").trim().toLowerCase();
+  const isMahasiswa = ["mahasiswa", "pelapor", "user", "student"].includes(userRole);
+  const isAdmin = userRole === "administrator";
 
   // MODAL STATES
   const [selectedHistoryUnit, setSelectedHistoryUnit] = useState(null);
@@ -164,6 +161,7 @@ export default function DataACScreen({
         id: Number(targetStatusUnit.id),
         aksi: "update_status",
         status: selectedNewStatus,
+        role: user?.role || "",
       });
 
       if (res?.data?.success) {
@@ -404,7 +402,7 @@ export default function DataACScreen({
                     <Text style={styles.btnRiwayatText}>Riwayat Unit</Text>
                   </TouchableOpacity>
 
-                  {/* BUTTON UBAH STATUS ATAU LAPOR */}
+                  {/* BUTTON UBAH STATUS (ADMIN ONLY) ATAU LAPOR (MAHASISWA) */}
                   {isMahasiswa ? (
                     <TouchableOpacity
                       style={[styles.btnActionPrimary, { backgroundColor: "#D97706" }]}
@@ -414,7 +412,7 @@ export default function DataACScreen({
                       <MaterialCommunityIcons name="alert-circle-outline" size={15} color="#FFFFFF" />
                       <Text style={styles.btnActionPrimaryText}>Lapor Kendala</Text>
                     </TouchableOpacity>
-                  ) : (
+                  ) : isAdmin ? (
                     <TouchableOpacity
                       style={styles.btnActionPrimary}
                       onPress={() => openUbahStatusModal(item)}
@@ -422,6 +420,15 @@ export default function DataACScreen({
                     >
                       <MaterialCommunityIcons name="swap-horizontal" size={15} color="#FFFFFF" />
                       <Text style={styles.btnActionPrimaryText}>Ubah Status</Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      style={styles.btnActionPrimary}
+                      onPress={() => setShowScanner(true)}
+                      activeOpacity={0.8}
+                    >
+                      <MaterialCommunityIcons name="qrcode-scan" size={15} color="#FFFFFF" />
+                      <Text style={styles.btnActionPrimaryText}>Scan QR</Text>
                     </TouchableOpacity>
                   )}
                 </View>
@@ -560,7 +567,7 @@ const modalStyles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
   },
   subtitle: {
@@ -608,7 +615,7 @@ const modalStyles = StyleSheet.create({
   },
   optionLabel: {
     fontSize: 12.5,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
   },
   optionTag: {

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from "react";
+import React, { useState, useEffect } from "react";
 import {
   Modal,
   View,
@@ -15,6 +15,7 @@ import { MaterialCommunityIcons } from "@expo/vector-icons";
 import * as ImagePicker from "expo-image-picker";
 import API, { SERVER_IP } from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
+import { getRoleStatusDisplay } from "../utils/statusHelper";
 import QRScannerModal from "./QRScannerModal";
 
 export default function DetailLaporanMobileModal({
@@ -24,7 +25,6 @@ export default function DetailLaporanMobileModal({
   user,
   onUpdated,
   onOpenHistory,
-  onOpenQRScanner,
 }) {
   const { isDark } = useAppTheme();
   const [loading, setLoading] = useState(true);
@@ -59,9 +59,31 @@ export default function DetailLaporanMobileModal({
 
   const [showReworkForm, setShowReworkForm] = useState(false);
   const [revisiAdmin, setRevisiAdmin] = useState("");
-  const [adminApprovalNotes, setAdminApprovalNotes] = useState("");
+  const [adminApprovalNotes] = useState("");
 
-  const role = String(user?.role || "mahasiswa").toLowerCase();
+  // Optional Component Finding & Cost Validation States
+  const [showTemuanForm, setShowTemuanForm] = useState(false);
+  const [temuanKomponen, setTemuanKomponen] = useState("");
+  const [temuanAlasan, setTemuanAlasan] = useState("");
+  const [estimasiBiaya, setEstimasiBiaya] = useState("");
+  const [fotoTemuan, setFotoTemuan] = useState(null);
+
+  const [temuanApprovalNotes, setTemuanApprovalNotes] = useState("");
+  const [showTemuanRejectForm, setShowTemuanRejectForm] = useState(false);
+  const [temuanRejectNotes, setTemuanRejectNotes] = useState("");
+
+  // 2-Way Communication States (Admin <-> Assigned Teknisi)
+  const [newComment, setNewComment] = useState("");
+  const [sendingComment, setSendingComment] = useState(false);
+
+  const formatRupiah = (val) => {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return "-";
+    return `Rp ${Math.round(num).toLocaleString("id-ID")}`;
+  };
+
+  const rawRole = String(user?.role || "mahasiswa").trim().toLowerCase();
+  const role = rawRole === "teknisi" ? "petugas" : rawRole;
 
   useEffect(() => {
     if (visible && laporanId) {
@@ -75,11 +97,19 @@ export default function DetailLaporanMobileModal({
   const loadDetail = async () => {
     try {
       setLoading(true);
-      const res = await API.get(`get_laporan_detail.php?id=${laporanId}`);
+      const res = await API.get(
+        `get_laporan_detail.php?id=${laporanId}&role=${encodeURIComponent(role)}`
+      );
       if (res.data?.success) {
         setDetail(res.data.data);
         const curStatus = res.data.data?.laporan?.status;
-        if (curStatus === "Dalam Pemeriksaan" || curStatus === "Dalam Perbaikan" || curStatus === "Menunggu Validasi Hasil Perbaikan" || curStatus === "Selesai") {
+        if (
+          curStatus === "Dalam Pemeriksaan" ||
+          curStatus === "Menunggu Validasi Temuan & Biaya" ||
+          curStatus === "Dalam Perbaikan" ||
+          curStatus === "Menunggu Validasi Hasil Perbaikan" ||
+          curStatus === "Selesai"
+        ) {
           setQrVerified(true);
         } else {
           setQrVerified(false);
@@ -137,7 +167,10 @@ export default function DetailLaporanMobileModal({
         setQrVerified(true);
         setShowManualQrInput(false);
         setManualQrText("");
-        Alert.alert("QR Berhasil Diverifikasi! ✓", res.data.message);
+        if (status === "Ditugaskan" || status === "Dalam Perjalanan" || status === "Perlu Perbaikan Ulang") {
+          setShowPemeriksaanForm(true);
+        }
+        Alert.alert("QR Terverifikasi! ✓", "Unit AC cocok. Silakan isi hasil diagnosis / kondisi awal sebelum perbaikan.");
       } else {
         setQrVerified(false);
         Alert.alert("Peringatan: QR Code Tidak Sesuai", res.data?.message || "Kode QR tidak cocok dengan unit tiket ini!");
@@ -149,10 +182,38 @@ export default function DetailLaporanMobileModal({
     }
   };
 
-  // Teknisi: Mulai Pemeriksaan
+  // Teknisi: Dalam Perjalanan ke Lokasi
+  const handleStartTravel = async () => {
+    try {
+      setSubmitting(true);
+      const res = await API.post("submit_hasil_perbaikan.php", {
+        id: laporanId,
+        teknisi_id: user?.id || 0,
+        aksi: "dalam_perjalanan",
+      });
+      if (res.data?.success) {
+        Alert.alert("Status Diperbarui", "Status tugas diubah menjadi 'Dalam Perjalanan'.");
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        Alert.alert("Gagal", res.data?.message || "Gagal memperbarui status perjalanan.");
+      }
+    } catch {
+      Alert.alert("Error", "Gagal memperbarui status perjalanan.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Teknisi: Mulai Pemeriksaan & Catat Diagnosis Awal
   const handleStartInspection = async () => {
     if (!qrVerified) {
-      Alert.alert("Verifikasi Diperlukan", "Anda wajib memverifikasi QR Code unit AC sebelum memulai pemeriksaan.");
+      Alert.alert("Verifikasi Diperlukan", "Anda wajib memindai QR Code unit AC sebelum memulai pemeriksaan.");
+      return;
+    }
+
+    if (!catatanPemeriksaan.trim()) {
+      Alert.alert("Diagnosis Wajib Diisi", "Tuliskan hasil diagnosis / kondisi kerusakan sebelum perbaikan.");
       return;
     }
 
@@ -162,11 +223,12 @@ export default function DetailLaporanMobileModal({
         id: laporanId,
         teknisi_id: user?.id || 0,
         aksi: "mulai_pemeriksaan",
-        catatan_pemeriksaan: catatanPemeriksaan.trim() || "Pemeriksaan fisik unit di lokasi sedang berjalan.",
+        catatan_pemeriksaan: catatanPemeriksaan.trim(),
+        foto_sebelum: fotoSebelum?.base64 || fotoSebelum?.uri || null,
       });
 
       if (res.data?.success) {
-        Alert.alert("Sukses", "Pemeriksaan unit AC dimulai. Status diubah ke 'Dalam Pemeriksaan'.");
+        Alert.alert("Sukses", "Diagnosis awal tercatat. Status diubah ke 'Dalam Pemeriksaan'.");
         setShowPemeriksaanForm(false);
         setCatatanPemeriksaan("");
         await loadDetail();
@@ -174,7 +236,7 @@ export default function DetailLaporanMobileModal({
       } else {
         Alert.alert("Gagal", res.data?.message || "Gagal memulai pemeriksaan.");
       }
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Gagal memperbarui status pemeriksaan.");
     } finally {
       setSubmitting(false);
@@ -203,7 +265,7 @@ export default function DetailLaporanMobileModal({
       } else {
         Alert.alert("Gagal", res.data?.message || "Gagal mengubah status pengerjaan.");
       }
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Gagal memperbarui status pengerjaan.");
     } finally {
       setSubmitting(false);
@@ -234,9 +296,10 @@ export default function DetailLaporanMobileModal({
                 base64: res.assets[0].base64 ? `data:image/jpeg;base64,${res.assets[0].base64}` : null,
               };
               if (type === "sebelum") setFotoSebelum(img);
+              else if (type === "temuan") setFotoTemuan(img);
               else setFotoSesudah(img);
             }
-          } catch (e) {
+          } catch {
             Alert.alert("Error", "Gagal membuka kamera.");
           }
         },
@@ -257,15 +320,125 @@ export default function DetailLaporanMobileModal({
                 base64: res.assets[0].base64 ? `data:image/jpeg;base64,${res.assets[0].base64}` : null,
               };
               if (type === "sebelum") setFotoSebelum(img);
+              else if (type === "temuan") setFotoTemuan(img);
               else setFotoSesudah(img);
             }
-          } catch (e) {
+          } catch {
             Alert.alert("Error", "Gagal membuka galeri.");
           }
         },
       },
       { text: "Batal", style: "cancel" },
     ]);
+  };
+
+  // Teknisi: Ajukan Temuan Kerusakan & Estimasi Biaya Komponen (Opsional saat Pemeriksaan)
+  const handleSubmitTemuanBiaya = async () => {
+    if (!temuanKomponen.trim()) {
+      Alert.alert("Validasi", "Nama/daftar komponen yang perlu diganti wajib diisi.");
+      return;
+    }
+    if (!temuanAlasan.trim()) {
+      Alert.alert("Validasi", "Alasan / hasil pemeriksaan wajib diisi.");
+      return;
+    }
+    const cleanCost = Number(String(estimasiBiaya || "").replace(/[^\d]/g, ""));
+    if (!cleanCost || cleanCost <= 0) {
+      Alert.alert("Validasi", "Masukkan estimasi biaya penggantian komponen dalam Rupiah (> 0).");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const res = await API.post("submit_hasil_perbaikan.php", {
+        id: laporanId,
+        teknisi_id: user?.id || 0,
+        aksi: "ajukan_temuan_biaya",
+        temuan_komponen: temuanKomponen.trim(),
+        temuan_alasan: temuanAlasan.trim(),
+        estimasi_biaya: cleanCost,
+        foto_temuan: fotoTemuan?.base64 || fotoTemuan?.uri || null,
+      });
+
+      if (res.data?.success) {
+        Alert.alert(
+          "Pengajuan Terkirim ✓",
+          res.data?.message || "Temuan komponen & estimasi biaya dikirim ke Admin untuk divalidasi."
+        );
+        setShowTemuanForm(false);
+        setTemuanKomponen("");
+        setTemuanAlasan("");
+        setEstimasiBiaya("");
+        setFotoTemuan(null);
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        Alert.alert("Gagal", res.data?.message || "Gagal mengajukan temuan & biaya.");
+      }
+    } catch (err) {
+      Alert.alert("Error", err?.response?.data?.message || "Gagal mengirim pengajuan temuan & biaya.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Admin: Setujui Temuan & Biaya Penggantian Komponen
+  const handleAdminApproveTemuan = async () => {
+    try {
+      setSubmitting(true);
+      const res = await API.post("validate_temuan_biaya.php", {
+        laporan_id: laporanId,
+        admin_id: user?.id || 1,
+        role: user?.role || "administrator",
+        keputusan: "setujui",
+        catatan: temuanApprovalNotes.trim(),
+      });
+      if (res.data?.success) {
+        Alert.alert("Disetujui ✓", res.data?.message || "Penggantian & biaya disetujui. Teknisi dapat melanjutkan perbaikan.");
+        setTemuanApprovalNotes("");
+        setShowTemuanRejectForm(false);
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        Alert.alert("Gagal", res.data?.message || "Gagal menyetujui temuan & biaya.");
+      }
+    } catch (err) {
+      Alert.alert("Error", err?.response?.data?.message || "Gagal memproses persetujuan biaya.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Admin: Tolak / Minta Penyesuaian Temuan & Biaya
+  const handleAdminRejectTemuan = async () => {
+    if (!temuanRejectNotes.trim()) {
+      Alert.alert("Validasi", "Catatan wajib diisi saat menolak atau meminta penyesuaian biaya.");
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      const res = await API.post("validate_temuan_biaya.php", {
+        laporan_id: laporanId,
+        admin_id: user?.id || 1,
+        role: user?.role || "administrator",
+        keputusan: "tolak",
+        catatan: temuanRejectNotes.trim(),
+      });
+      if (res.data?.success) {
+        Alert.alert("Dikembalikan", res.data?.message || "Permintaan penyesuaian temuan & biaya dikirim ke teknisi.");
+        setTemuanRejectNotes("");
+        setShowTemuanRejectForm(false);
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        Alert.alert("Gagal", res.data?.message || "Gagal memproses penolakan biaya.");
+      }
+    } catch (err) {
+      Alert.alert("Error", err?.response?.data?.message || "Gagal menolak pengajuan biaya.");
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   // Teknisi: Submit Laporan Hasil Pekerjaan
@@ -283,7 +456,7 @@ export default function DetailLaporanMobileModal({
         aksi: "submit_hasil",
         tindakan_perbaikan: tindakan.trim(),
         komponen_diganti: komponen.trim(),
-        kondisi_akhir: kondisiSetelah.trim() || "Normal",
+        kondisi_setelah_perbaikan: kondisiSetelah.trim() || "Beroperasi Normal",
         catatan_teknisi: catatanTeknisi.trim(),
         foto_sebelum: fotoSebelum?.base64 || fotoSebelum?.uri || null,
         foto_sesudah: fotoSesudah?.base64 || fotoSesudah?.uri || null,
@@ -300,7 +473,7 @@ export default function DetailLaporanMobileModal({
       } else {
         Alert.alert("Gagal", res.data?.message || "Gagal mengirim hasil perbaikan.");
       }
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Terjadi kesalahan saat mengirim hasil perbaikan.");
     } finally {
       setSubmitting(false);
@@ -321,7 +494,7 @@ export default function DetailLaporanMobileModal({
         aksi: "terima",
         teknisi_id: selectedTeknisiId,
         instruksi_admin: instruksiAdmin.trim(),
-        user_id: user?.id || 1,
+        admin_id: user?.id || 1,
       });
 
       if (res.data?.success) {
@@ -333,7 +506,7 @@ export default function DetailLaporanMobileModal({
       } else {
         Alert.alert("Gagal", res.data?.message || "Gagal menugaskan teknisi.");
       }
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Gagal menugaskan teknisi.");
     } finally {
       setSubmitting(false);
@@ -353,7 +526,7 @@ export default function DetailLaporanMobileModal({
         id: laporanId,
         aksi: "tolak",
         alasan_penolakan: alasanTolak.trim(),
-        user_id: user?.id || 1,
+        admin_id: user?.id || 1,
       });
 
       if (res.data?.success) {
@@ -365,10 +538,37 @@ export default function DetailLaporanMobileModal({
       } else {
         Alert.alert("Gagal", res.data?.message || "Gagal menolak laporan.");
       }
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Gagal menolak laporan.");
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  // Admin & Teknisi: Kirim Pesan Diskusi 2 Arah
+  const handleSendComment = async () => {
+    const pesan = newComment.trim();
+    if (!pesan) return;
+
+    try {
+      setSendingComment(true);
+      const res = await API.post("send_komunikasi_laporan.php", {
+        laporan_id: laporanId,
+        user_id: user?.id || 0,
+        pesan,
+      });
+
+      if (res.data?.success) {
+        setNewComment("");
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        Alert.alert("Gagal", res.data?.message || "Gagal mengirim pesan diskusi.");
+      }
+    } catch (err) {
+      Alert.alert("Error", err?.response?.data?.message || "Gagal mengirim pesan diskusi.");
+    } finally {
+      setSendingComment(false);
     }
   };
 
@@ -396,7 +596,7 @@ export default function DetailLaporanMobileModal({
               } else {
                 Alert.alert("Gagal", res.data?.message || "Gagal memproses persetujuan.");
               }
-            } catch (err) {
+            } catch {
               Alert.alert("Error", "Gagal memproses persetujuan.");
             } finally {
               setSubmitting(false);
@@ -432,24 +632,18 @@ export default function DetailLaporanMobileModal({
       } else {
         Alert.alert("Gagal", res.data?.message || "Gagal mengembalikan laporan.");
       }
-    } catch (err) {
+    } catch {
       Alert.alert("Error", "Gagal mengembalikan laporan.");
     } finally {
       setSubmitting(false);
     }
   };
 
-  // Status Theme Colors
+  // Status Theme Colors (Konsisten Pelapor, Teknisi, Admin)
+  const roleStatus = getRoleStatusDisplay(status, role);
   const isSelesai = status === "Selesai" || status.includes("Selesai");
-  const isDitolak = status === "Ditolak";
-  const isRework = status === "Perlu Perbaikan Ulang";
-
-  const badgeColor = isSelesai ? "#10B981" : isDitolak || isRework ? "#EF4444" : "#0284C7";
-  const badgeBg = isSelesai
-    ? "rgba(16, 185, 129, 0.15)"
-    : isDitolak || isRework
-    ? "rgba(239, 68, 68, 0.15)"
-    : "rgba(2, 132, 199, 0.15)";
+  const badgeColor = roleStatus.color;
+  const badgeBg = roleStatus.bg;
 
   const themeStyles = {
     overlay: { backgroundColor: "rgba(15, 23, 42, 0.75)" },
@@ -485,7 +679,7 @@ export default function DetailLaporanMobileModal({
                   {lap?.nomor_tiket || `Tiket #${laporanId}`}
                 </Text>
                 <View style={[styles.statusBadge, { backgroundColor: badgeBg }]}>
-                  <Text style={[styles.statusBadgeText, { color: badgeColor }]}>{status}</Text>
+                  <Text style={[styles.statusBadgeText, { color: badgeColor }]}>{roleStatus.label}</Text>
                 </View>
               </View>
               <Text style={[styles.subtitle, themeStyles.subtitle]}>
@@ -522,10 +716,10 @@ export default function DetailLaporanMobileModal({
                   <View style={[styles.stepDot, (status !== "Menunggu Validasi Admin" && status !== "Ditolak") && { backgroundColor: "#0284C7" }]}>
                     <Text style={styles.stepNum}>2</Text>
                   </View>
-                  <View style={[styles.stepLine, (status === "Dalam Pemeriksaan" || status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai") && { backgroundColor: "#0284C7" }]} />
+                  <View style={[styles.stepLine, (status === "Dalam Pemeriksaan" || status === "Menunggu Validasi Temuan & Biaya" || status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai") && { backgroundColor: "#0284C7" }]} />
 
                   {/* Step 3: Pemeriksaan */}
-                  <View style={[styles.stepDot, (status === "Dalam Pemeriksaan" || status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai") && { backgroundColor: "#0284C7" }]}>
+                  <View style={[styles.stepDot, (status === "Dalam Pemeriksaan" || status === "Menunggu Validasi Temuan & Biaya" || status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai") && { backgroundColor: "#0284C7" }]}>
                     <Text style={styles.stepNum}>3</Text>
                   </View>
                   <View style={[styles.stepLine, (status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai") && { backgroundColor: "#0284C7" }]} />
@@ -605,10 +799,7 @@ export default function DetailLaporanMobileModal({
                       <View style={{ marginTop: 8, flexDirection: "row", gap: 8 }}>
                         <TouchableOpacity
                           style={styles.btnScanAction}
-                          onPress={() => {
-                            setShowInternalScanner(true);
-                            if (onOpenQRScanner) onOpenQRScanner(lap);
-                          }}
+                          onPress={() => setShowInternalScanner(true)}
                         >
                           <MaterialCommunityIcons name="qrcode-scan" size={16} color="#FFFFFF" />
                           <Text style={styles.btnScanActionText}>Pindai QR AC</Text>
@@ -822,20 +1013,137 @@ export default function DetailLaporanMobileModal({
                 </View>
               )}
 
+              {/* CARD TEMUAN KOMPONEN & ESTIMASI BIAYA (KHUSUS ADMIN & TEKNISI) */}
+              {role !== "mahasiswa" &&
+                role !== "pelapor" &&
+                (lap.temuan_komponen || status === "Menunggu Validasi Temuan & Biaya") && (
+                <View style={[styles.infoCard, themeStyles.card, { borderColor: "#FCD34D" }]}>
+                  <View style={styles.cardHeaderRow}>
+                    <Text style={[styles.cardHeaderTitle, themeStyles.cardTitle]}>
+                      Temuan Penggantian Komponen & Biaya
+                    </Text>
+                    <View style={[styles.statusBadge, { backgroundColor: lap.status_validasi_temuan === "Disetujui" ? "#DCFCE7" : lap.status_validasi_temuan === "Ditolak" ? "#FEE2E2" : "#FEF3C7" }]}>
+                      <Text style={[styles.statusBadgeText, { color: lap.status_validasi_temuan === "Disetujui" ? "#059669" : lap.status_validasi_temuan === "Ditolak" ? "#DC2626" : "#D97706" }]}>
+                        {lap.status_validasi_temuan || "Menunggu Validasi"}
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.approvalItem, themeStyles.bodyText]}>• Komponen: {lap.temuan_komponen || "-"}</Text>
+                  <Text style={[styles.approvalItem, themeStyles.bodyText]}>• Alasan / Temuan: {lap.temuan_alasan || "-"}</Text>
+                  <Text style={[styles.approvalItem, { color: "#D97706", fontWeight: "700" }]}>
+                    • Estimasi Biaya: {formatRupiah(lap.estimasi_biaya)}
+                  </Text>
+                  {lap.catatan_validasi_temuan ? (
+                    <Text style={[styles.approvalItem, { color: lap.status_validasi_temuan === "Ditolak" ? "#EF4444" : "#059669", marginTop: 4 }]}>
+                      Catatan Admin: "{lap.catatan_validasi_temuan}"
+                    </Text>
+                  ) : null}
+                  {lap.foto_temuan ? (
+                    <View style={{ marginTop: 8 }}>
+                      <Text style={[styles.photoLabelText, themeStyles.mutedText]}>Foto Bukti Temuan:</Text>
+                      <Image
+                        source={{ uri: `http://${SERVER_IP}/MonitoringAC/${lap.foto_temuan}` }}
+                        style={styles.reportPhoto}
+                      />
+                    </View>
+                  ) : null}
+
+                  {/* VALIDASI ADMIN ATAS TEMUAN & BIAYA */}
+                  {role === "administrator" && status === "Menunggu Validasi Temuan & Biaya" && (
+                    <View style={{ marginTop: 10 }}>
+                      {!showTemuanRejectForm ? (
+                        <>
+                          <TextInput
+                            style={[styles.textInput, themeStyles.input, { marginBottom: 8 }]}
+                            placeholder="Catatan persetujuan biaya (opsional)..."
+                            placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
+                            value={temuanApprovalNotes}
+                            onChangeText={setTemuanApprovalNotes}
+                          />
+                          <View style={styles.btnDecisionRow}>
+                            <TouchableOpacity
+                              style={styles.btnApproveAction}
+                              onPress={handleAdminApproveTemuan}
+                              disabled={submitting}
+                            >
+                              <Text style={styles.btnApproveText}>✓ Setujui Penggantian & Biaya</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.btnReworkAction}
+                              onPress={() => setShowTemuanRejectForm(true)}
+                              disabled={submitting}
+                            >
+                              <Text style={styles.btnReworkText}>↺ Tolak / Sesuaikan</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </>
+                      ) : (
+                        <View style={styles.reworkInputBox}>
+                          <Text style={[styles.inputLabel, { color: "#EF4444" }]}>Catatan Penyesuaian / Penolakan (Wajib):</Text>
+                          <TextInput
+                            style={[styles.textAreaInput, themeStyles.input]}
+                            multiline
+                            numberOfLines={3}
+                            placeholder="Tuliskan alasan penolakan atau penyesuaian biaya untuk teknisi..."
+                            placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
+                            value={temuanRejectNotes}
+                            onChangeText={setTemuanRejectNotes}
+                          />
+                          <View style={styles.formBtnRow}>
+                            <TouchableOpacity
+                              style={[styles.btnSubmitForm, { backgroundColor: "#EF4444" }]}
+                              onPress={handleAdminRejectTemuan}
+                              disabled={submitting}
+                            >
+                              <Text style={styles.btnSubmitFormText}>Kirim Penyesuaian</Text>
+                            </TouchableOpacity>
+                            <TouchableOpacity
+                              style={styles.btnCancelForm}
+                              onPress={() => setShowTemuanRejectForm(false)}
+                            >
+                              <Text style={styles.btnCancelFormText}>Batal</Text>
+                            </TouchableOpacity>
+                          </View>
+                        </View>
+                      )}
+                    </View>
+                  )}
+                </View>
+              )}
+
               {/* =======================================================
                   ACTION AREA TEKNISI: PEMERIKSAAN & PERBAIKAN
               ======================================================= */}
-              {(role === "petugas" || role === "administrator") && (status === "Ditugaskan" || status === "Dalam Pemeriksaan" || status === "Dalam Perbaikan" || status === "Perlu Perbaikan Ulang") && (
+              {(role === "petugas" || role === "administrator") &&
+                (status === "Ditugaskan" ||
+                  status === "Dalam Perjalanan" ||
+                  status === "Dalam Pemeriksaan" ||
+                  status === "Menunggu Validasi Temuan & Biaya" ||
+                  status === "Dalam Perbaikan" ||
+                  status === "Perlu Perbaikan Ulang") && (
                 <View style={[styles.actionCard, themeStyles.card]}>
-                  <Text style={[styles.cardHeaderTitle, themeStyles.cardTitle]}>Tindakan Teknisi di Lapangan</Text>
+                  <Text style={[styles.cardHeaderTitle, themeStyles.cardTitle]}>Tindakan Teknisi</Text>
 
-                  {/* Tahap 1: Mulai Pemeriksaan */}
-                  {(status === "Ditugaskan" || status === "Perlu Perbaikan Ulang") && !showPemeriksaanForm && (
+                  {/* Tahap 0: Dalam Perjalanan ke Lokasi */}
+                  {status === "Ditugaskan" && !showPemeriksaanForm && (
+                    <TouchableOpacity
+                      style={[styles.btnActionPrimary, { backgroundColor: "#0EA5E9", marginBottom: 8 }]}
+                      onPress={handleStartTravel}
+                      disabled={submitting}
+                    >
+                      <MaterialCommunityIcons name="navigation-variant-outline" size={18} color="#FFFFFF" />
+                      <Text style={styles.btnActionText}>Menuju Lokasi (Dalam Perjalanan)</Text>
+                    </TouchableOpacity>
+                  )}
+
+                  {/* Tahap 1: Mulai Pemeriksaan (Wajib Scan QR) */}
+                  {(status === "Ditugaskan" || status === "Dalam Perjalanan" || status === "Perlu Perbaikan Ulang") && !showPemeriksaanForm && (
                     <TouchableOpacity
                       style={[styles.btnActionPrimary, { backgroundColor: qrVerified ? "#0284C7" : "#94A3B8" }]}
                       onPress={() => {
                         if (!qrVerified) {
-                          Alert.alert("Verifikasi QR Diperlukan", "Silakan verifikasi QR Code unit AC terlebih dahulu.");
+                          Alert.alert("Scan QR Diperlukan", "Silakan pindai QR Code pada unit AC terlebih dahulu.");
+                          setShowInternalScanner(true);
                         } else {
                           setShowPemeriksaanForm(true);
                         }
@@ -843,30 +1151,47 @@ export default function DetailLaporanMobileModal({
                       disabled={submitting}
                     >
                       <MaterialCommunityIcons name="clipboard-pulse-outline" size={18} color="#FFFFFF" />
-                      <Text style={styles.btnActionText}>Mulai Pemeriksaan Unit AC</Text>
+                      <Text style={styles.btnActionText}>Catat Diagnosis & Mulai Pemeriksaan</Text>
                     </TouchableOpacity>
                   )}
 
-                  {/* Form Mulai Pemeriksaan */}
+                  {/* Form Diagnosis & Kondisi Sebelum Perbaikan */}
                   {showPemeriksaanForm && (
                     <View style={{ marginTop: 8 }}>
-                      <Text style={[styles.inputLabel, themeStyles.mutedText]}>Catatan Awal Pemeriksaan Fisik:</Text>
+                      <Text style={[styles.inputLabel, themeStyles.mutedText]}>
+                        Hasil Diagnosis / Kondisi Kerusakan Awal: *
+                      </Text>
                       <TextInput
                         style={[styles.textAreaInput, themeStyles.input]}
                         multiline
-                        numberOfLines={2}
-                        placeholder="Tuliskan temuan awal kondisi unit AC di ruangan..."
+                        numberOfLines={3}
+                        placeholder="Contoh: Kompresor tidak menyala, kapasitor melemah / pipa evaporator bocor..."
                         placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
                         value={catatanPemeriksaan}
                         onChangeText={setCatatanPemeriksaan}
                       />
+
+                      <TouchableOpacity
+                        style={[styles.uploadPhotoBtn, { borderColor: isDark ? "#334155" : "#CBD5E1", marginTop: 8, width: "100%" }]}
+                        onPress={() => pickPhoto("sebelum")}
+                      >
+                        {fotoSebelum ? (
+                          <Image source={{ uri: fotoSebelum.uri }} style={styles.thumbPhoto} />
+                        ) : (
+                          <>
+                            <MaterialCommunityIcons name="camera-plus-outline" size={18} color="#0284C7" />
+                            <Text style={[styles.uploadPhotoText, themeStyles.mutedText]}>Foto Kondisi Awal (Opsional)</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+
                       <View style={styles.formBtnRow}>
                         <TouchableOpacity
                           style={[styles.btnSubmitForm, { backgroundColor: "#0284C7" }]}
                           onPress={handleStartInspection}
                           disabled={submitting}
                         >
-                          <Text style={styles.btnSubmitFormText}>Konfirmasi Mulai Pemeriksaan</Text>
+                          <Text style={styles.btnSubmitFormText}>Simpan Diagnosis & Periksa</Text>
                         </TouchableOpacity>
                         <TouchableOpacity
                           style={styles.btnCancelForm}
@@ -878,16 +1203,110 @@ export default function DetailLaporanMobileModal({
                     </View>
                   )}
 
-                  {/* Tahap 2: Mulai Perbaikan */}
-                  {status === "Dalam Pemeriksaan" && (
-                    <TouchableOpacity
-                      style={[styles.btnActionPrimary, { backgroundColor: "#D97706", marginTop: 8 }]}
-                      onPress={handleStartRepair}
-                      disabled={submitting}
-                    >
-                      <MaterialCommunityIcons name="wrench-outline" size={18} color="#FFFFFF" />
-                      <Text style={styles.btnActionText}>Mulai Tindakan Perbaikan</Text>
-                    </TouchableOpacity>
+                  {/* Info menunggu validasi biaya oleh Admin */}
+                  {status === "Menunggu Validasi Temuan & Biaya" && (
+                    <View style={[styles.qrStatusBox, styles.qrBoxPending]}>
+                      <Text style={[styles.qrStatusTitle, { color: "#D97706" }]}>
+                        Menunggu Persetujuan Biaya oleh Admin
+                      </Text>
+                      <Text style={[styles.qrStatusDesc, themeStyles.mutedText]}>
+                        Pengajuan penggantian komponen & estimasi biaya sedang ditinjau Admin sebelum perbaikan dilanjutkan.
+                      </Text>
+                    </View>
+                  )}
+
+                  {/* Tahap 2: Mulai Perbaikan atau Ajukan Temuan & Biaya Komponen (Opsional) */}
+                  {status === "Dalam Pemeriksaan" && !showTemuanForm && (
+                    <>
+                      <TouchableOpacity
+                        style={[styles.btnActionPrimary, { backgroundColor: "#D97706", marginTop: 8 }]}
+                        onPress={handleStartRepair}
+                        disabled={submitting}
+                      >
+                        <MaterialCommunityIcons name="wrench-outline" size={18} color="#FFFFFF" />
+                        <Text style={styles.btnActionText}>Mulai Tindakan Perbaikan</Text>
+                      </TouchableOpacity>
+
+                      <TouchableOpacity
+                        style={[styles.btnActionPrimary, { backgroundColor: "#7C3AED", marginTop: 8 }]}
+                        onPress={() => setShowTemuanForm(true)}
+                        disabled={submitting}
+                      >
+                        <MaterialCommunityIcons name="cash-plus" size={18} color="#FFFFFF" />
+                        <Text style={styles.btnActionText}>Ajukan Temuan & Biaya Komponen (Opsional)</Text>
+                      </TouchableOpacity>
+                    </>
+                  )}
+
+                  {/* Form Ajukan Temuan Kerusakan & Estimasi Biaya Komponen */}
+                  {showTemuanForm && status === "Dalam Pemeriksaan" && (
+                    <View style={styles.techFormContainer}>
+                      <Text style={[styles.formTitle, themeStyles.cardTitle]}>
+                        Pengajuan Temuan & Biaya Penggantian Komponen
+                      </Text>
+
+                      <Text style={[styles.inputLabel, themeStyles.mutedText]}>Komponen yang Perlu Diganti: *</Text>
+                      <TextInput
+                        style={[styles.textInput, themeStyles.input]}
+                        placeholder="Contoh: Kapasitor 35uF + Thermistor Evaporator"
+                        placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
+                        value={temuanKomponen}
+                        onChangeText={setTemuanKomponen}
+                      />
+
+                      <Text style={[styles.inputLabel, themeStyles.mutedText]}>Alasan / Hasil Pemeriksaan: *</Text>
+                      <TextInput
+                        style={[styles.textAreaInput, themeStyles.input]}
+                        multiline
+                        numberOfLines={3}
+                        placeholder="Jelaskan hasil pengecekan dan alasan komponen harus diganti..."
+                        placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
+                        value={temuanAlasan}
+                        onChangeText={setTemuanAlasan}
+                      />
+
+                      <Text style={[styles.inputLabel, themeStyles.mutedText]}>Estimasi Biaya (Rupiah): *</Text>
+                      <TextInput
+                        style={[styles.textInput, themeStyles.input]}
+                        keyboardType="numeric"
+                        placeholder="Contoh: 250000"
+                        placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
+                        value={estimasiBiaya}
+                        onChangeText={setEstimasiBiaya}
+                      />
+
+                      <TouchableOpacity
+                        style={[styles.uploadPhotoBtn, { borderColor: isDark ? "#334155" : "#CBD5E1", marginTop: 8, width: "100%" }]}
+                        onPress={() => pickPhoto("temuan")}
+                      >
+                        {fotoTemuan ? (
+                          <Image source={{ uri: fotoTemuan.uri }} style={styles.thumbPhoto} />
+                        ) : (
+                          <>
+                            <MaterialCommunityIcons name="camera-plus-outline" size={18} color="#7C3AED" />
+                            <Text style={[styles.uploadPhotoText, themeStyles.mutedText]}>Foto Bukti Pendukung Temuan</Text>
+                          </>
+                        )}
+                      </TouchableOpacity>
+
+                      <View style={styles.formBtnRow}>
+                        <TouchableOpacity
+                          style={[styles.btnSubmitForm, { backgroundColor: "#7C3AED" }]}
+                          onPress={handleSubmitTemuanBiaya}
+                          disabled={submitting}
+                        >
+                          <Text style={styles.btnSubmitFormText}>
+                            {submitting ? "Mengirim..." : "Kirim ke Admin untuk Validasi"}
+                          </Text>
+                        </TouchableOpacity>
+                        <TouchableOpacity
+                          style={styles.btnCancelForm}
+                          onPress={() => setShowTemuanForm(false)}
+                        >
+                          <Text style={styles.btnCancelFormText}>Batal</Text>
+                        </TouchableOpacity>
+                      </View>
+                    </View>
                   )}
 
                   {/* Tahap 3: Kirim Laporan Hasil Pekerjaan */}
@@ -1069,9 +1488,12 @@ export default function DetailLaporanMobileModal({
                 </View>
               )}
 
-              {/* TIMELINE AUDIT TRAIL */}
+              {/* TIMELINE AUDIT TRAIL & DISKUSI 2 ARAH (KHUSUS ADMIN & TEKNISI; PELAPOR CUKUP MELIHAT ALUR STEPPER) */}
+              {(role === "administrator" || role === "petugas") && (
               <View style={[styles.infoCard, themeStyles.card]}>
-                <Text style={[styles.cardHeaderTitle, themeStyles.cardTitle]}>Timeline Aktivitas & Audit Trail</Text>
+                <Text style={[styles.cardHeaderTitle, themeStyles.cardTitle]}>
+                  Riwayat & Diskusi Admin ↔ Teknisi
+                </Text>
                 {timeline.length === 0 ? (
                   <Text style={[styles.emptyText, themeStyles.mutedText]}>Belum ada catatan log aktivitas.</Text>
                 ) : (
@@ -1079,9 +1501,14 @@ export default function DetailLaporanMobileModal({
                     <View key={item.id || idx} style={[styles.timelineLogItem, { borderColor: isDark ? "rgba(255, 255, 255, 0.08)" : "#E2E8F0" }]}>
                       <View style={styles.logHeader}>
                         <Text style={[styles.logUser, themeStyles.cardTitle]}>
-                          {item.role === "administrator" ? "🛡️ Admin" : item.role === "petugas" ? "👷‍♂️ Teknisi" : "👤 Pelapor"} {item.nama_user}
+                          {item.role === "administrator" || item.role_pengirim === "administrator"
+                            ? "🛡️ Admin"
+                            : item.role === "petugas" || item.role_pengirim === "petugas"
+                            ? "👷‍♂️ Teknisi"
+                            : "👤 Pelapor"}{" "}
+                          {item.nama_user || ""}
                         </Text>
-                        <Text style={styles.logStage}>{item.tahap}</Text>
+                        <Text style={styles.logStage}>{item.tahap || item.aksi || ""}</Text>
                       </View>
                       <Text style={[styles.logMessage, themeStyles.bodyText]}>{item.pesan}</Text>
                       <Text style={[styles.logDate, themeStyles.mutedText]}>
@@ -1095,7 +1522,39 @@ export default function DetailLaporanMobileModal({
                     </View>
                   ))
                 )}
+
+                {(role === "administrator" || role === "petugas") && (
+                  <View style={styles.chatComposerRow}>
+                    <TextInput
+                      style={[styles.chatInput, themeStyles.input]}
+                      placeholder={
+                        role === "administrator"
+                          ? "Kirim pesan ke teknisi ditugaskan..."
+                          : "Balas atau kirim catatan ke Admin..."
+                      }
+                      placeholderTextColor={isDark ? "#64748B" : "#94A3B8"}
+                      value={newComment}
+                      onChangeText={setNewComment}
+                      multiline
+                    />
+                    <TouchableOpacity
+                      style={[
+                        styles.chatSendBtn,
+                        (!newComment.trim() || sendingComment) && { opacity: 0.55 },
+                      ]}
+                      onPress={handleSendComment}
+                      disabled={!newComment.trim() || sendingComment}
+                    >
+                      <MaterialCommunityIcons
+                        name="send"
+                        size={17}
+                        color="#FFFFFF"
+                      />
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
+              )}
             </ScrollView>
           )}
 
@@ -1150,7 +1609,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   statusBadge: {
     paddingHorizontal: 8,
@@ -1215,7 +1674,7 @@ const styles = StyleSheet.create({
   stepNum: {
     color: "#FFFFFF",
     fontSize: 10,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   stepLine: {
     flex: 1,
@@ -1265,7 +1724,7 @@ const styles = StyleSheet.create({
   },
   unitCodeBig: {
     fontSize: 15,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0284C7",
   },
   unitMetaText: {
@@ -1589,5 +2048,32 @@ const styles = StyleSheet.create({
     color: "#FFFFFF",
     fontSize: 12,
     fontWeight: "700",
+  },
+  chatComposerRow: {
+    flexDirection: "row",
+    alignItems: "flex-end",
+    gap: 8,
+    marginTop: 10,
+    paddingTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: "rgba(148, 163, 184, 0.25)",
+  },
+  chatInput: {
+    flex: 1,
+    minHeight: 38,
+    maxHeight: 90,
+    borderWidth: 1,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    fontSize: 12,
+  },
+  chatSendBtn: {
+    width: 38,
+    height: 38,
+    borderRadius: 10,
+    backgroundColor: "#059669",
+    alignItems: "center",
+    justifyContent: "center",
   },
 });

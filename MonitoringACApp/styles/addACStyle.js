@@ -33,7 +33,7 @@ export const getStyles = (isDark = false) =>
 
     title: {
       fontSize: 24,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.3,
     },
@@ -98,7 +98,7 @@ export const getStyles = (isDark = false) =>
 
     formTitle: {
       fontSize: 13,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
 
@@ -211,7 +211,7 @@ export const getStyles = (isDark = false) =>
 
     statusTextActive: {
       color: isDark ? "#FFFFFF" : "#0F172A",
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     // ==================================================
@@ -234,7 +234,7 @@ export const getStyles = (isDark = false) =>
 
     saveButtonText: {
       fontSize: 11.5,
-      fontWeight: "900",
+      fontWeight: "700",
       color: "#FFFFFF",
       marginLeft: 7,
       letterSpacing: 0.5,

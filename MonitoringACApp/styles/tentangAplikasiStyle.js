@@ -71,7 +71,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 17,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -181,37 +181,18 @@ const styles = StyleSheet.create({
     width: 96,
     height: 96,
 
-    borderRadius: 48,
-
-    backgroundColor: "#FFFFFF",
+    backgroundColor: "transparent",
 
     justifyContent: "center",
     alignItems: "center",
-
-    borderWidth: 1,
-
-    borderColor: "#DDE7E3",
-
-    shadowColor: "#000",
-
-    shadowOffset: {
-      width: 0,
-      height: 3,
-    },
-
-    shadowOpacity: 0.08,
-
-    shadowRadius: 7,
-
-    elevation: 3,
 
     marginBottom: 15,
   },
 
 
   heroLogo: {
-    width: 76,
-    height: 76,
+    width: 86,
+    height: 86,
   },
 
 
@@ -222,7 +203,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 20,
 
-    fontWeight: "900",
+    fontWeight: "700",
 
     color: "#163B36",
 
@@ -352,7 +333,7 @@ const styles = StyleSheet.create({
 
     fontSize: 15,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
   },
@@ -544,7 +525,7 @@ const styles = StyleSheet.create({
   footerTitle: {
     fontSize: 12.5,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#31544D",
 

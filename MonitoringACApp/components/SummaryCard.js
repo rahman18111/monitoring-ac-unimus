@@ -25,16 +25,6 @@ export default function SummaryCard({
 
       <View style={[styles.summaryCard, styles.summaryBlue]}>
 
-        <View style={styles.summaryCircleBlue}>
-
-          <MaterialCommunityIcons
-            name="hvac"
-            size={20}
-            color="#1565C0"
-          />
-
-        </View>
-
         <Text style={styles.summaryNumber}>
           {total}
         </Text>

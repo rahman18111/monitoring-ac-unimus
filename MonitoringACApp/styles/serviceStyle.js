@@ -31,7 +31,7 @@ export const getStyles = (isDark = false) =>
 
     title: {
       fontSize: 22,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.3,
     },
@@ -57,7 +57,7 @@ export const getStyles = (isDark = false) =>
 
     roleBadgeText: {
       fontSize: 10,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#38BDF8" : "#0284C7",
       marginLeft: 4,
       textTransform: "uppercase",
@@ -109,7 +109,7 @@ export const getStyles = (isDark = false) =>
 
     tabSwitchTextActive: {
       color: "#FFFFFF",
-      fontWeight: "900",
+      fontWeight: "700",
     },
 
     tabBadge: {
@@ -123,7 +123,7 @@ export const getStyles = (isDark = false) =>
     tabBadgeText: {
       color: "#FFFFFF",
       fontSize: 9.5,
-      fontWeight: "900",
+      fontWeight: "700",
     },
 
     // ==================================================
@@ -183,7 +183,7 @@ export const getStyles = (isDark = false) =>
 
     filterButtonTextActive: {
       color: "#FFFFFF",
-      fontWeight: "900",
+      fontWeight: "700",
     },
 
     // ==================================================
@@ -215,7 +215,7 @@ export const getStyles = (isDark = false) =>
 
     counterVal: {
       fontSize: 16,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
 
@@ -262,7 +262,7 @@ export const getStyles = (isDark = false) =>
 
     ticketNoText: {
       fontSize: 12.5,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#38BDF8" : "#0284C7",
       letterSpacing: 0.2,
     },
@@ -325,7 +325,7 @@ export const getStyles = (isDark = false) =>
 
     statusText: {
       fontSize: 9.5,
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     // UNIT INFO SECTION
@@ -342,7 +342,7 @@ export const getStyles = (isDark = false) =>
 
     unitCode: {
       fontSize: 13,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
 
@@ -359,7 +359,7 @@ export const getStyles = (isDark = false) =>
 
     problemTitle: {
       fontSize: 12,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginBottom: 3,
     },
@@ -438,7 +438,7 @@ export const getStyles = (isDark = false) =>
     btnPrimaryText: {
       color: "#FFFFFF",
       fontSize: 11.5,
-      fontWeight: "800",
+      fontWeight: "600",
       letterSpacing: 0.2,
     },
 
@@ -515,7 +515,7 @@ export const getStyles = (isDark = false) =>
 
     scheduleBannerText: {
       fontSize: 10.5,
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     metaGrid: {
@@ -541,7 +541,7 @@ export const getStyles = (isDark = false) =>
 
     metaVal: {
       fontSize: 11,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginTop: 2,
     },

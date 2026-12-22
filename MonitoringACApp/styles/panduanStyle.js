@@ -62,7 +62,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 19,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -181,7 +181,7 @@ const styles = StyleSheet.create({
   heroTitle: {
     fontSize: 17,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
   },
@@ -251,7 +251,7 @@ const styles = StyleSheet.create({
   sectionHeadingTitle: {
     fontSize: 11,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#52706A",
 
@@ -336,7 +336,7 @@ const styles = StyleSheet.create({
   numberText: {
     fontSize: 9,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#78908A",
 
@@ -475,7 +475,7 @@ const styles = StyleSheet.create({
   guideTitle: {
     fontSize: 14,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -576,7 +576,7 @@ const styles = StyleSheet.create({
   tipTitle: {
     fontSize: 13,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#163B36",
 
@@ -622,7 +622,7 @@ const styles = StyleSheet.create({
   footerTitle: {
     fontSize: 11,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#52706A",
   },

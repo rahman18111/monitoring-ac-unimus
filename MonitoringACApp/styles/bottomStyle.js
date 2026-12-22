@@ -9,11 +9,11 @@ export const getStyles = (isDark = false) =>
     */
     bottomWrapper: {
       position: "absolute",
-      left: 16,
-      right: 16,
-      bottom: 14,
-      height: 70,
-      borderRadius: 35,
+      left: 12,
+      right: 12,
+      bottom: 12,
+      height: 66,
+      borderRadius: 33,
       shadowColor: isDark ? "#000" : "#0284C7",
       shadowOffset: {
         width: 0,
@@ -49,7 +49,8 @@ export const getStyles = (isDark = false) =>
       flexDirection: "row",
       alignItems: "center",
       justifyContent: "space-around",
-      paddingHorizontal: 8,
+      paddingHorizontal: 6,
+      gap: 2,
     },
 
     /*
@@ -72,9 +73,9 @@ export const getStyles = (isDark = false) =>
     itemBubble: {
       alignItems: "center",
       justifyContent: "center",
-      paddingVertical: 4,
-      paddingHorizontal: 10,
-      borderRadius: 20,
+      paddingVertical: 5,
+      paddingHorizontal: 4,
+      borderRadius: 16,
       backgroundColor: "transparent",
       borderWidth: 1,
       borderColor: "transparent",
@@ -140,15 +141,16 @@ export const getStyles = (isDark = false) =>
     */
     bottomText: {
       marginTop: 2,
-      fontSize: 9.5,
+      fontSize: 10,
       color: isDark ? "#94A3B8" : "#64748B",
-      fontWeight: "700",
+      fontWeight: "500",
+      letterSpacing: 0,
       textAlign: "center",
     },
 
     bottomTextActive: {
       color: isDark ? "#38BDF8" : "#0284C7",
-      fontWeight: "900",
+      fontWeight: "600",
     },
   });
 

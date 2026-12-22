@@ -38,7 +38,7 @@ const styles = StyleSheet.create({
 
   sectionTitle: {
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "700",
     color: "#0284C7",
     letterSpacing: 0.5,
     textTransform: "uppercase",
@@ -84,7 +84,7 @@ const styles = StyleSheet.create({
 
   menuTitle: {
     fontSize: 13.5,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
   },
 
@@ -158,7 +158,7 @@ const styles = StyleSheet.create({
 
   themeTitle: {
     fontSize: 12.5,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
     textAlign: "center",
   },
@@ -195,7 +195,7 @@ const styles = StyleSheet.create({
 
   themeActiveText: {
     fontSize: 9.5,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0284C7",
   },
 
@@ -250,7 +250,7 @@ const styles = StyleSheet.create({
 
   logoutText: {
     fontSize: 13.5,
-    fontWeight: "900",
+    fontWeight: "700",
     color: "#DC2626",
   },
 

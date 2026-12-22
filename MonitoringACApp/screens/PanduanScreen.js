@@ -221,17 +221,6 @@ export default function PanduanScreen({ navigation }) {
           </View>
 
 
-          <View style={styles.guideIconBlue}>
-
-            <MaterialCommunityIcons
-              name="hvac"
-              size={23}
-              color="#2878B5"
-            />
-
-          </View>
-
-
           <View style={styles.guideContent}>
 
             <Text style={styles.guideTitle}>

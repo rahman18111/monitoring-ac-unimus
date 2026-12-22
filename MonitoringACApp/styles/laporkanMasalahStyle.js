@@ -16,7 +16,7 @@ export const getStyles = (isDark = false) =>
     },
     title: {
       fontSize: 22,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.3,
     },
@@ -58,7 +58,7 @@ export const getStyles = (isDark = false) =>
     },
     tabTextActive: {
       color: "#FFFFFF",
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     // CARD FORM
@@ -76,7 +76,7 @@ export const getStyles = (isDark = false) =>
     },
     sectionTitle: {
       fontSize: 13.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginBottom: 3,
     },
@@ -134,7 +134,7 @@ export const getStyles = (isDark = false) =>
     },
     chipTextActive: {
       color: isDark ? "#38BDF8" : "#0284C7",
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     // SELECTOR UNIT AC
@@ -155,7 +155,7 @@ export const getStyles = (isDark = false) =>
     },
     acPickerKode: {
       fontSize: 13.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
     acPickerDetail: {
@@ -184,7 +184,7 @@ export const getStyles = (isDark = false) =>
     submitBtnText: {
       color: "#FFFFFF",
       fontSize: 14,
-      fontWeight: "800",
+      fontWeight: "600",
       letterSpacing: 0.3,
     },
 
@@ -210,7 +210,7 @@ export const getStyles = (isDark = false) =>
     },
     reportUnit: {
       fontSize: 13.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
     reportLocation: {
@@ -252,7 +252,7 @@ export const getStyles = (isDark = false) =>
     },
     statusText: {
       fontSize: 11,
-      fontWeight: "800",
+      fontWeight: "600",
     },
     statusTextMenunggu: { color: "#F59E0B" },
     statusTextDiproses: { color: "#F97316" },
@@ -307,7 +307,7 @@ export const getStyles = (isDark = false) =>
     },
     emptyTitle: {
       fontSize: 15,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginTop: 10,
     },
@@ -367,7 +367,7 @@ export const getStyles = (isDark = false) =>
     photoRemoveText: {
       color: "#FFFFFF",
       fontSize: 11,
-      fontWeight: "800",
+      fontWeight: "600",
     },
     reportPhotoBox: {
       marginTop: 8,

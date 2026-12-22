@@ -9,11 +9,47 @@ import {
   Animated,
   StyleSheet,
   Alert,
+  ActivityIndicator,
+  Linking,
+  Platform,
+  StatusBar,
 } from "react-native";
 import { MaterialCommunityIcons } from "@expo/vector-icons";
+import {
+  Camera,
+  CameraView,
+  scanFromURLAsync,
+  useCameraPermissions,
+} from "expo-camera";
 import * as ImagePicker from "expo-image-picker";
 import API from "../services/api";
 import { useAppTheme } from "../context/ThemeContext";
+
+const extractQrCandidates = (rawData) => {
+  const raw = String(rawData || "").trim();
+  if (!raw) return [];
+  const candidates = new Set([raw.toUpperCase()]);
+
+  try {
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed === "object") {
+      ["qr_code", "kode_ac", "kode", "id"].forEach((k) => {
+        if (parsed[k] !== undefined && parsed[k] !== null) {
+          candidates.add(String(parsed[k]).trim().toUpperCase());
+        }
+      });
+    }
+  } catch {
+    // plain text or URL
+  }
+
+  if (raw.includes("/")) {
+    const lastSeg = raw.split("?")[0].split("/").filter(Boolean).pop();
+    if (lastSeg) candidates.add(lastSeg.trim().toUpperCase());
+  }
+
+  return Array.from(candidates).filter(Boolean);
+};
 
 export default function QRScannerModal({
   visible,
@@ -24,16 +60,35 @@ export default function QRScannerModal({
   role = "mahasiswa",
 }) {
   const { isDark } = useAppTheme();
+  const [permission, requestPermission] = useCameraPermissions();
+  const [manualPermGranted, setManualPermGranted] = useState(false);
+  const [cameraActive, setCameraActive] = useState(true);
+  const [cameraError, setCameraError] = useState("");
+  const [scanLocked, setScanLocked] = useState(false);
+  const hasCameraPermission = Boolean(permission?.granted || manualPermGranted);
   const [search, setSearch] = useState("");
   const [manualCode, setManualCode] = useState("");
   const [units, setUnits] = useState(acList);
+  const [scannedUnit, setScannedUnit] = useState(null);
+  const [unitHistory, setUnitHistory] = useState([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
   const scanLineAnim = useRef(new Animated.Value(0)).current;
 
-  // Fallback: ambil data AC dari API jika acList kosong
+  // Reset saat modal dibuka/tutup & ambil daftar AC terdaftar jika acList kosong
   useEffect(() => {
+    if (!visible) {
+      setScannedUnit(null);
+      setUnitHistory([]);
+      setManualCode("");
+      setScanLocked(false);
+      return;
+    }
+    setScanLocked(false);
+    setCameraActive(true);
+    setCameraError("");
     if (Array.isArray(acList) && acList.length > 0) {
       setUnits(acList);
-    } else if (visible) {
+    } else {
       API.get("get_ac.php")
         .then((res) => {
           if (res.data?.success && Array.isArray(res.data.data)) {
@@ -43,6 +98,63 @@ export default function QRScannerModal({
         .catch(() => {});
     }
   }, [acList, visible]);
+
+  // Minta izin kamera eksplisit (mendukung tombol & fallback buka Pengaturan)
+  const handleRequestCameraPermission = async () => {
+    try {
+      setCameraError("");
+      let res = null;
+      if (typeof Camera?.requestCameraPermissionsAsync === "function") {
+        res = await Camera.requestCameraPermissionsAsync();
+      }
+      if (!res?.granted && typeof requestPermission === "function") {
+        res = await requestPermission();
+      }
+      if (res?.granted) {
+        setManualPermGranted(true);
+        setCameraActive(true);
+        return;
+      }
+      if (res?.canAskAgain === false) {
+        Alert.alert(
+          "Izin Kamera Diblokir",
+          "Izin kamera untuk Expo Go / aplikasi ini ditolak permanen di HP. Buka Pengaturan -> Izin -> Kamera lalu pilih Izinkan.",
+          [
+            { text: "Batal", style: "cancel" },
+            { text: "Buka Pengaturan", onPress: () => Linking.openSettings().catch(() => {}) },
+          ]
+        );
+      } else {
+        setCameraError("Izin kamera belum diberikan. Coba tekan lagi atau buka Pengaturan HP.");
+      }
+    } catch (err) {
+      setCameraError(
+        err?.message || "Modul kamera Expo tidak tersedia pada perangkat / versi Expo Go ini."
+      );
+    }
+  };
+
+  // Sinkronkan & minta izin kamera saat modal dibuka
+  useEffect(() => {
+    if (!visible) return;
+    if (typeof Camera?.getCameraPermissionsAsync === "function") {
+      Camera.getCameraPermissionsAsync()
+        .then((statusRes) => {
+          if (statusRes?.granted) {
+            setManualPermGranted(true);
+          } else if (statusRes?.canAskAgain && typeof Camera?.requestCameraPermissionsAsync === "function") {
+            Camera.requestCameraPermissionsAsync()
+              .then((reqRes) => {
+                if (reqRes?.granted) setManualPermGranted(true);
+              })
+              .catch(() => {});
+          }
+        })
+        .catch(() => {});
+    } else if (permission && !permission.granted && permission.canAskAgain) {
+      requestPermission().catch(() => {});
+    }
+  }, [visible, permission, requestPermission]);
 
   // Animasi laser scanner
   useEffect(() => {
@@ -80,23 +192,89 @@ export default function QRScannerModal({
     );
   }, [units, search]);
 
-  const handleSelectAC = (unit) => {
+  const handleSelectAC = async (unit) => {
     if (!unit) return;
-    const kode = unit.kode_ac || unit.kode || `AC #${unit.id}`;
-    Alert.alert(
-      "QR Code Terdeteksi! ✓",
-      `Unit AC: ${kode}\nLokasi: Gedung ${unit.gedung || "-"} - Ruang ${unit.ruangan || "-"}\nStatus: ${unit.status || "Beroperasi"}`,
-      [
-        {
-          text: "Gunakan Unit Ini",
-          onPress: () => {
-            if (onScanSuccess) onScanSuccess(unit);
-            onClose();
-          },
-        },
-        { text: "Batal", style: "cancel" },
-      ]
-    );
+    setScannedUnit(unit);
+    setUnitHistory([]);
+    try {
+      setLoadingHistory(true);
+      const res = await API.get(
+        `get_ac_history.php?ac_id=${encodeURIComponent(unit.id || "")}&kode_ac=${encodeURIComponent(
+          unit.kode_ac || unit.kode || ""
+        )}`
+      );
+      if (res.data?.success) {
+        if (res.data.data?.ac) {
+          setScannedUnit((prev) => ({ ...prev, ...res.data.data.ac }));
+        }
+        const hist = Array.isArray(res.data.data?.history) ? res.data.data.history : [];
+        setUnitHistory(hist);
+      }
+    } catch {
+      setUnitHistory([]);
+    } finally {
+      setLoadingHistory(false);
+    }
+  };
+
+  const handleConfirmScannedUnit = () => {
+    if (!scannedUnit) return;
+    if (onScanSuccess) onScanSuccess(scannedUnit);
+    onClose();
+  };
+
+  const findMatchingUnit = (rawValue) => {
+    const candidates = extractQrCandidates(rawValue);
+    if (candidates.length === 0) return null;
+
+    const unitMatches = (u) => {
+      if (!u) return false;
+      const keys = [u.kode_ac, u.kode, u.qr_code, u.id]
+        .filter((v) => v !== undefined && v !== null && String(v).trim() !== "")
+        .map((v) => String(v).trim().toUpperCase());
+      return candidates.some((cand) => keys.includes(cand) || keys.some((k) => cand.includes(k)));
+    };
+
+    if (targetAC && unitMatches(targetAC)) {
+      return targetAC;
+    }
+    return units.find(unitMatches) || null;
+  };
+
+  const handleBarcodeScanned = ({ data }) => {
+    if (scanLocked || scannedUnit || !data) return;
+    setScanLocked(true);
+
+    const match = findMatchingUnit(data);
+    if (targetAC) {
+      const targetKeys = [targetAC.kode_ac, targetAC.kode, targetAC.qr_code, targetAC.id]
+        .filter((v) => v !== undefined && v !== null && String(v).trim() !== "")
+        .map((v) => String(v).trim().toUpperCase());
+      const candidates = extractQrCandidates(data);
+      const isTargetMatch = candidates.some((c) => targetKeys.includes(c) || targetKeys.some((k) => c.includes(k)));
+
+      if (isTargetMatch) {
+        handleSelectAC(match || targetAC);
+        return;
+      }
+
+      Alert.alert(
+        "QR Code Tidak Sesuai",
+        `QR yang dipindai (${String(data).slice(0, 60)}) tidak cocok dengan unit tiket ${targetAC.kode_ac || targetAC.kode}.`,
+        [{ text: "Pindai Ulang", onPress: () => setScanLocked(false) }]
+      );
+      return;
+    }
+
+    if (match) {
+      handleSelectAC(match);
+    } else {
+      Alert.alert(
+        "QR Tidak Terdaftar",
+        `Kode QR "${String(data).slice(0, 60)}" tidak ditemukan pada data unit AC kampus yang terdaftar.`,
+        [{ text: "Pindai Ulang", onPress: () => setScanLocked(false) }]
+      );
+    }
   };
 
   const handleManualInput = () => {
@@ -105,27 +283,15 @@ export default function QRScannerModal({
       Alert.alert("Perhatian", "Masukkan kode unit AC atau nomor QR.");
       return;
     }
-    // Cari di daftar
-    const match = units.find(
-      (u) =>
-        String(u.kode_ac || u.kode || "").toUpperCase() === raw ||
-        String(u.id) === raw ||
-        String(u.qr_code || "").toUpperCase() === raw
-    );
+    const match = findMatchingUnit(raw);
 
     if (match) {
       handleSelectAC(match);
-    } else if (targetAC && (String(targetAC.kode_ac).toUpperCase() === raw || String(targetAC.id) === raw)) {
-      handleSelectAC(targetAC);
     } else {
-      // Buat objek ad-hoc
-      handleSelectAC({
-        id: raw,
-        kode_ac: raw,
-        gedung: "Kampus UNIMUS",
-        ruangan: "-",
-        status: "Beroperasi",
-      });
+      Alert.alert(
+        "QR Tidak Terdaftar",
+        `Kode "${manualCode.trim()}" tidak ditemukan pada data AC kampus yang terdaftar.`
+      );
     }
   };
 
@@ -133,26 +299,33 @@ export default function QRScannerModal({
     try {
       const res = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ["images"],
-        allowsEditing: true,
-        quality: 0.7,
+        allowsEditing: false,
+        quality: 0.9,
       });
 
       if (!res.canceled && res.assets && res.assets.length > 0) {
-        // Jika sedang verifikasi targetAC tertentu (misal Teknisi mengerjakan tiket)
+        const assetUri = res.assets[0].uri;
+        if (assetUri && typeof scanFromURLAsync === "function") {
+          try {
+            const decoded = await scanFromURLAsync(assetUri, ["qr"]);
+            if (Array.isArray(decoded) && decoded.length > 0 && decoded[0]?.data) {
+              handleBarcodeScanned({ data: decoded[0].data });
+              return;
+            }
+            Alert.alert(
+              "QR Tidak Terbaca dari Gambar",
+              "Pastikan gambar QR jelas dan tidak terpotong, atau pilih unit dari daftar di bawah."
+            );
+            return;
+          } catch {
+            // fallback jika perangkat tidak mendukung scanFromURLAsync
+          }
+        }
         if (targetAC) {
           handleSelectAC(targetAC);
           return;
         }
-
-        // Jika tidak, pilih unit pertama atau unit yang dicari
-        const selected = filteredAC[0] || units[0] || {
-          id: 1,
-          kode_ac: "AC-GKB1-201",
-          gedung: "GKB 1",
-          ruangan: "201",
-          status: "Beroperasi",
-        };
-        handleSelectAC(selected);
+        Alert.alert("Info", "Silakan pindai langsung atau ketik kode unit AC di bawah.");
       }
     } catch (err) {
       Alert.alert("Gagal", "Tidak dapat membuka galeri foto: " + (err?.message || ""));
@@ -160,9 +333,25 @@ export default function QRScannerModal({
   };
 
   return (
-    <Modal visible={visible} animationType="slide" transparent={true} onRequestClose={onClose}>
-      <View style={styles.overlay}>
-        <View style={[styles.container, isDark && { backgroundColor: "#0F172A", borderColor: "rgba(56, 189, 248, 0.35)" }]}>
+    <Modal visible={visible} animationType="slide" transparent={false} onRequestClose={onClose}>
+      <View
+        style={[
+          styles.overlay,
+          {
+            backgroundColor: isDark ? "#0B1526" : "#F1F5F9",
+            paddingTop: Platform?.OS === "android" ? (StatusBar.currentHeight || 24) + 8 : 48,
+          },
+        ]}
+      >
+        <View
+          style={[
+            styles.container,
+            isDark && {
+              backgroundColor: "#0F172A",
+              borderColor: "rgba(56, 189, 248, 0.35)",
+            },
+          ]}
+        >
           {/* HEADER */}
           <View style={styles.header}>
             <View style={{ flex: 1 }}>
@@ -202,49 +391,214 @@ export default function QRScannerModal({
             </View>
           )}
 
-          {/* VIEWFINDER CAMERA FRAME */}
-          <View style={styles.viewfinderBox}>
-            <View style={[styles.scannerFrame, isDark && { backgroundColor: "rgba(15, 23, 42, 0.8)", borderColor: "rgba(56, 189, 248, 0.3)" }]}>
+          {/* HASIL PINDAI QR: TAMPILKAN INFO AC + RIWAYAT PERBAIKAN */}
+          {scannedUnit ? (
+            <ScrollView showsVerticalScrollIndicator={false} style={{ maxHeight: 460 }}>
+              <View style={[styles.resultCard, isDark && { backgroundColor: "#1E293B", borderColor: "rgba(56, 189, 248, 0.35)" }]}>
+                <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "flex-start", gap: 8 }}>
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.resultLabel}>UNIT AC TERIDENTIFIKASI</Text>
+                    <Text style={[styles.resultCode, isDark && { color: "#FFFFFF" }]}>
+                      {scannedUnit.kode_ac || scannedUnit.kode}
+                    </Text>
+                    <Text style={[styles.resultMeta, isDark && { color: "#94A3B8" }]}>
+                      {scannedUnit.merk || "AC"} {scannedUnit.kapasitas ? `• ${scannedUnit.kapasitas} PK` : ""}
+                    </Text>
+                  </View>
+                  <View style={[styles.statusBadge, isDark && { backgroundColor: "rgba(14, 165, 233, 0.2)" }]}>
+                    <Text style={[styles.statusBadgeText, isDark && { color: "#38BDF8" }]}>
+                      {scannedUnit.status || "Beroperasi"}
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={[styles.resultLocBox, isDark && { backgroundColor: "#0F172A" }]}>
+                  <MaterialCommunityIcons name="map-marker-outline" size={16} color="#0284C7" />
+                  <Text style={[styles.resultLocText, isDark && { color: "#E2E8F0" }]}>
+                    Gedung {scannedUnit.gedung || "-"} • Lt. {scannedUnit.lantai || "-"} • Ruang {scannedUnit.ruangan || "-"}
+                  </Text>
+                </View>
+
+                <Text style={[styles.resultHistTitle, isDark && { color: "#F8FAFC" }]}>
+                  Riwayat Perbaikan & Pemeliharaan:
+                </Text>
+
+                {loadingHistory ? (
+                  <View style={{ paddingVertical: 14, alignItems: "center" }}>
+                    <ActivityIndicator size="small" color="#0284C7" />
+                    <Text style={{ fontSize: 11, color: "#64748B", marginTop: 4 }}>Memuat riwayat unit...</Text>
+                  </View>
+                ) : unitHistory.length === 0 ? (
+                  <Text style={{ fontSize: 11.5, color: "#64748B", fontStyle: "italic", paddingVertical: 8 }}>
+                    Belum ada catatan riwayat perbaikan untuk unit ini.
+                  </Text>
+                ) : (
+                  unitHistory.slice(0, 4).map((h, i) => (
+                    <View key={h.id || i} style={[styles.resultHistItem, isDark && { borderColor: "rgba(255,255,255,0.08)" }]}>
+                      <Text style={[styles.resultHistHead, isDark && { color: "#38BDF8" }]}>
+                        {h.jenis_peristiwa || "Pemeliharaan"}
+                      </Text>
+                      <Text style={[styles.resultHistDesc, isDark && { color: "#CBD5E1" }]} numberOfLines={2}>
+                        {h.tindakan || h.deskripsi || h.judul || "-"}
+                      </Text>
+                      <Text style={{ fontSize: 9.5, color: "#94A3B8", marginTop: 2 }}>
+                        {h.created_at ? String(h.created_at).slice(0, 16) : ""} {h.nama_teknisi ? `• ${h.nama_teknisi}` : ""}
+                      </Text>
+                    </View>
+                  ))
+                )}
+
+                <View style={{ flexDirection: "row", gap: 8, marginTop: 14 }}>
+                  <TouchableOpacity
+                    style={[styles.resultBtnSecondary, isDark && { borderColor: "#334155" }]}
+                    onPress={() => {
+                      setScannedUnit(null);
+                      setScanLocked(false);
+                    }}
+                  >
+                    <Text style={[styles.resultBtnSecondaryText, isDark && { color: "#CBD5E1" }]}>Pindai Ulang</Text>
+                  </TouchableOpacity>
+                  <TouchableOpacity
+                    style={styles.resultBtnPrimary}
+                    onPress={handleConfirmScannedUnit}
+                  >
+                    <MaterialCommunityIcons name="check-circle-outline" size={16} color="#FFFFFF" />
+                    <Text style={styles.resultBtnPrimaryText}>
+                      {targetAC ? "Verifikasi Unit" : "Gunakan Unit Ini"}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              </View>
+            </ScrollView>
+          ) : (
+            <>
+              {/* VIEWFINDER CAMERA FRAME (LIVE EXPO-CAMERA + FALLBACK MANUAL) */}
+              <View style={styles.viewfinderBox}>
+            <View
+              style={[
+                styles.scannerFrame,
+                cameraActive && hasCameraPermission && !cameraError
+                  ? { backgroundColor: "#000000", overflow: "visible" }
+                  : isDark && {
+                      backgroundColor: "rgba(15, 23, 42, 0.8)",
+                      borderColor: "rgba(56, 189, 248, 0.3)",
+                    },
+              ]}
+            >
+              {cameraActive && hasCameraPermission && !cameraError ? (
+                <CameraView
+                  style={{ width: 276, height: 231 }}
+                  facing="back"
+                  autofocus="on"
+                  barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+                  onBarcodeScanned={scanLocked ? undefined : handleBarcodeScanned}
+                  onMountError={(e) => {
+                    setCameraError(
+                      e?.nativeEvent?.message || "Pratinjau kamera gagal dimuat pada perangkat."
+                    );
+                  }}
+                />
+              ) : (
+                <View style={styles.permissionFallbackBox}>
+                  <MaterialCommunityIcons
+                    name="camera-off-outline"
+                    size={36}
+                    color={isDark ? "#38BDF8" : "#0284C7"}
+                  />
+                  <Text style={[styles.permissionText, isDark && { color: "#CBD5E1" }]}>
+                    {cameraError
+                      ? cameraError
+                      : permission?.canAskAgain === false
+                      ? "Izin kamera ditolak di HP. Buka Pengaturan lalu izinkan kamera untuk Expo Go."
+                      : "Aktifkan izin kamera untuk memindai QR Code secara langsung."}
+                  </Text>
+                  <View style={{ flexDirection: "row", gap: 6, flexWrap: "wrap", justifyContent: "center" }}>
+                    {permission?.canAskAgain === false ? (
+                      <TouchableOpacity
+                        style={styles.permissionBtn}
+                        onPress={() => Linking.openSettings().catch(() => {})}
+                      >
+                        <Text style={styles.permissionBtnText}>Buka Pengaturan</Text>
+                      </TouchableOpacity>
+                    ) : (
+                      <TouchableOpacity
+                        style={styles.permissionBtn}
+                        onPress={handleRequestCameraPermission}
+                      >
+                        <Text style={styles.permissionBtnText}>Izinkan Kamera</Text>
+                      </TouchableOpacity>
+                    )}
+                  </View>
+                </View>
+              )}
+
               <View style={[styles.corner, styles.cornerTL]} />
               <View style={[styles.corner, styles.cornerTR]} />
               <View style={[styles.corner, styles.cornerBL]} />
               <View style={[styles.corner, styles.cornerBR]} />
 
-              <Animated.View
-                style={[
-                  styles.laserLine,
-                  { transform: [{ translateY }] },
-                ]}
-              />
-
-              <MaterialCommunityIcons
-                name="qrcode-scan"
-                size={64}
-                color={isDark ? "rgba(56, 189, 248, 0.25)" : "rgba(2, 132, 199, 0.20)"}
-                style={styles.watermarkIcon}
-              />
+              {cameraActive && hasCameraPermission && !cameraError && (
+                <Animated.View
+                  style={[
+                    styles.laserLine,
+                    { transform: [{ translateY }] },
+                  ]}
+                />
+              )}
             </View>
 
             <Text style={[styles.hintText, isDark && { color: "#94A3B8" }]}>
               Arahkan kamera ke stiker QR Code resmi pada unit AC UNIMUS
             </Text>
 
-            {/* ACTION ROW: FOTO GALERI */}
-            <TouchableOpacity
-              style={[
-                styles.galleryBtn,
-                isDark && {
-                  backgroundColor: "rgba(14, 165, 233, 0.15)",
-                  borderColor: "rgba(56, 189, 248, 0.3)",
-                },
-              ]}
-              onPress={handlePickFromGallery}
-            >
-              <MaterialCommunityIcons name="image-outline" size={17} color="#0284C7" />
-              <Text style={[styles.galleryBtnText, isDark && { color: "#38BDF8" }]}>
-                Pindai dari Foto Galeri / Dokumen
-              </Text>
-            </TouchableOpacity>
+            {/* ACTION ROW: TOGGLE KAMERA & FOTO GALERI */}
+            <View style={{ flexDirection: "row", gap: 8, marginTop: 8 }}>
+              <TouchableOpacity
+                style={[
+                  styles.galleryBtn,
+                  { marginTop: 0 },
+                  isDark && {
+                    backgroundColor: "rgba(14, 165, 233, 0.15)",
+                    borderColor: "rgba(56, 189, 248, 0.3)",
+                  },
+                ]}
+                onPress={() => {
+                  if (!hasCameraPermission) {
+                    handleRequestCameraPermission();
+                  } else {
+                    setCameraError("");
+                    setCameraActive((prev) => !prev);
+                    setScanLocked(false);
+                  }
+                }}
+              >
+                <MaterialCommunityIcons
+                  name={cameraActive && hasCameraPermission ? "camera-outline" : "camera"}
+                  size={16}
+                  color="#0284C7"
+                />
+                <Text style={[styles.galleryBtnText, isDark && { color: "#38BDF8" }]}>
+                  {cameraActive && hasCameraPermission ? "Jeda Kamera" : "Aktifkan Kamera"}
+                </Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[
+                  styles.galleryBtn,
+                  { marginTop: 0 },
+                  isDark && {
+                    backgroundColor: "rgba(14, 165, 233, 0.15)",
+                    borderColor: "rgba(56, 189, 248, 0.3)",
+                  },
+                ]}
+                onPress={handlePickFromGallery}
+              >
+                <MaterialCommunityIcons name="image-outline" size={16} color="#0284C7" />
+                <Text style={[styles.galleryBtnText, isDark && { color: "#38BDF8" }]}>
+                  Dari Galeri
+                </Text>
+              </TouchableOpacity>
+            </View>
           </View>
 
           {/* MANUAL INPUT CODE BOX */}
@@ -324,6 +678,8 @@ export default function QRScannerModal({
               );
             })}
           </ScrollView>
+            </>
+          )}
         </View>
       </View>
     </Modal>
@@ -333,22 +689,18 @@ export default function QRScannerModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: "rgba(15, 23, 42, 0.65)",
-    justifyContent: "flex-end",
+    backgroundColor: "#F1F5F9",
+    paddingHorizontal: 14,
+    paddingBottom: 14,
+    justifyContent: "flex-start",
   },
   container: {
+    flex: 1,
     backgroundColor: "#FFFFFF",
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    padding: 18,
-    maxHeight: "92%",
-    borderWidth: 1.5,
+    borderRadius: 22,
+    padding: 16,
+    borderWidth: 1.2,
     borderColor: "rgba(186, 230, 253, 0.9)",
-    shadowColor: "#0284C7",
-    shadowOffset: { width: 0, height: -6 },
-    shadowOpacity: 0.2,
-    shadowRadius: 12,
-    elevation: 10,
   },
   header: {
     flexDirection: "row",
@@ -358,7 +710,7 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: "900",
+    fontWeight: "700",
     color: "#0F172A",
     letterSpacing: 0.2,
   },
@@ -389,7 +741,7 @@ const styles = StyleSheet.create({
   },
   targetTitle: {
     fontSize: 12,
-    fontWeight: "900",
+    fontWeight: "700",
     color: "#0284C7",
   },
   targetSub: {
@@ -406,23 +758,45 @@ const styles = StyleSheet.create({
   targetBtnText: {
     color: "#FFFFFF",
     fontSize: 11,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   viewfinderBox: {
     alignItems: "center",
     marginBottom: 10,
   },
   scannerFrame: {
-    width: 170,
-    height: 170,
+    width: 280,
+    height: 235,
     backgroundColor: "rgba(240, 249, 255, 0.9)",
-    borderRadius: 16,
+    borderRadius: 12,
     borderWidth: 1.5,
     borderColor: "rgba(186, 230, 253, 0.8)",
     position: "relative",
-    overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
+  },
+  permissionFallbackBox: {
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  permissionText: {
+    fontSize: 10.5,
+    color: "#475569",
+    textAlign: "center",
+    lineHeight: 14,
+  },
+  permissionBtn: {
+    backgroundColor: "#0284C7",
+    borderRadius: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+  },
+  permissionBtnText: {
+    color: "#FFFFFF",
+    fontSize: 11,
+    fontWeight: "600",
   },
   watermarkIcon: {
     position: "absolute",
@@ -504,7 +878,7 @@ const styles = StyleSheet.create({
   manualBtnText: {
     color: "#FFFFFF",
     fontSize: 10.5,
-    fontWeight: "800",
+    fontWeight: "600",
   },
   quickSelectHeader: {
     marginTop: 2,
@@ -512,7 +886,7 @@ const styles = StyleSheet.create({
   },
   quickSelectTitle: {
     fontSize: 11.5,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
   },
   searchBox: {
@@ -562,7 +936,7 @@ const styles = StyleSheet.create({
   },
   unitCode: {
     fontSize: 11.5,
-    fontWeight: "800",
+    fontWeight: "600",
     color: "#0F172A",
   },
   unitLocation: {
@@ -582,5 +956,98 @@ const styles = StyleSheet.create({
     fontSize: 9,
     fontWeight: "700",
     color: "#0284C7",
+  },
+  resultCard: {
+    backgroundColor: "#F8FAFC",
+    borderRadius: 16,
+    borderWidth: 1.2,
+    borderColor: "#BAE6FD",
+    padding: 14,
+    marginBottom: 8,
+  },
+  resultLabel: {
+    fontSize: 9.5,
+    fontWeight: "600",
+    color: "#0284C7",
+    letterSpacing: 0.6,
+    marginBottom: 2,
+  },
+  resultCode: {
+    fontSize: 18,
+    fontWeight: "700",
+    color: "#0F172A",
+  },
+  resultMeta: {
+    fontSize: 11.5,
+    color: "#64748B",
+    marginTop: 2,
+    fontWeight: "600",
+  },
+  resultLocBox: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "#FFFFFF",
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 8,
+    marginTop: 10,
+    marginBottom: 12,
+  },
+  resultLocText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#334155",
+  },
+  resultHistTitle: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#0F172A",
+    marginBottom: 6,
+  },
+  resultHistItem: {
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderColor: "#E2E8F0",
+  },
+  resultHistHead: {
+    fontSize: 11,
+    fontWeight: "600",
+    color: "#0284C7",
+  },
+  resultHistDesc: {
+    fontSize: 11,
+    color: "#475569",
+    marginTop: 1,
+  },
+  resultBtnSecondary: {
+    flex: 1,
+    paddingVertical: 11,
+    borderRadius: 10,
+    borderWidth: 1.2,
+    borderColor: "#CBD5E1",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  resultBtnSecondaryText: {
+    fontSize: 12,
+    fontWeight: "700",
+    color: "#475569",
+  },
+  resultBtnPrimary: {
+    flex: 1.4,
+    flexDirection: "row",
+    gap: 6,
+    paddingVertical: 11,
+    borderRadius: 10,
+    backgroundColor: "#0284C7",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  resultBtnPrimaryText: {
+    fontSize: 12,
+    fontWeight: "600",
+    color: "#FFFFFF",
   },
 });

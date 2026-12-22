@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -22,6 +22,8 @@ import styles from "../styles/loginStyle";
 // LOGIN SCREEN (BLUE GLASSMORPHISM DENGAN PILIHAN MASUK)
 // ==================================================
 
+const SAVED_PROFILES_KEY = "@saved_login_profiles";
+
 export default function LoginScreen({ navigation }) {
   // Pilihan peran sebelum memasukkan username & password
   const [selectedRole, setSelectedRole] = useState("admin"); // 'admin' | 'teknisi' | 'pelapor'
@@ -29,6 +31,50 @@ export default function LoginScreen({ navigation }) {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [savedProfiles, setSavedProfiles] = useState({});
+
+  useEffect(() => {
+    let mounted = true;
+    AsyncStorage.getItem(SAVED_PROFILES_KEY)
+      .then((raw) => {
+        if (!mounted || !raw) return;
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          setSavedProfiles(parsed);
+          const def = parsed?.admin?.last;
+          if (def?.login && def?.password) {
+            setLoginValue(def.login);
+            setPassword(def.password);
+          }
+        }
+      })
+      .catch(() => {});
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const handleSelectRole = (nextRole) => {
+    setSelectedRole(nextRole);
+    const saved = savedProfiles?.[nextRole]?.last;
+    if (saved?.login && saved?.password) {
+      setLoginValue(saved.login);
+      setPassword(saved.password);
+    } else {
+      setLoginValue("");
+      setPassword("");
+    }
+  };
+
+  const handleLoginTextChange = (text) => {
+    setLoginValue(text);
+    const trimmed = text.trim().toLowerCase();
+    const list = savedProfiles?.[selectedRole]?.accounts || [];
+    const matched = list.find((item) => String(item.login || "").toLowerCase() === trimmed);
+    if (matched?.password) {
+      setPassword(matched.password);
+    }
+  };
 
   // Keterangan & placeholder dinamis berdasarkan pilihan masuk
   const getRoleMeta = () => {
@@ -107,72 +153,62 @@ export default function LoginScreen({ navigation }) {
           return;
         }
 
-        // Simpan sesi user ke local storage
+        const uRole = String(user?.role || "").trim().toLowerCase();
+        const roleNormalizeMap = {
+          admin: "administrator",
+          administrator: "administrator",
+          teknisi: "petugas",
+          petugas: "petugas",
+          pelapor: "mahasiswa",
+          mahasiswa: "mahasiswa",
+        };
+        const roleLabelMap = {
+          administrator: "Administrator",
+          petugas: "Teknisi AC",
+          mahasiswa: "Pelapor (Mahasiswa)",
+        };
+
+        const actualRole = roleNormalizeMap[uRole] || uRole;
+        const expectedRole = roleNormalizeMap[selectedRole] || selectedRole;
+        const roleText = roleLabelMap[actualRole] || "Pengguna";
+        const expectedText = roleLabelMap[expectedRole] || roleMeta.title;
+
+        // Tolak akses jika akun tidak sesuai dengan tab akses yang dipilih
+        if (actualRole !== expectedRole) {
+          Alert.alert(
+            "Akses Ditolak",
+            `Akun ini terdaftar sebagai ${roleText}, bukan ${expectedText}. Silakan pilih akses masuk yang sesuai.`
+          );
+          return;
+        }
+
+        // Simpan sesi user & kredensial terakhir per role agar tidak perlu input ulang password
         AsyncStorage.setItem("@current_user", JSON.stringify(user)).catch(() => {});
-
-        let roleText = "Pengguna";
-        if (user?.role === "administrator") roleText = "Administrator";
-        if (user?.role === "petugas") roleText = "Teknisi AC";
-        if (user?.role === "mahasiswa") roleText = "Pelapor (Mahasiswa)";
-
-        // Cek kesesuaian role yang dipilih jika tidak cocok
-        if (selectedRole === "admin" && user?.role !== "administrator") {
-          Alert.alert(
-            "Peran Tidak Sesuai",
-            `Akun ini terdaftar sebagai ${roleText}, bukan Administrator.\n\nApakah Anda ingin tetap melanjutkan?`,
-            [
-              { text: "Batal", style: "cancel" },
-              {
-                text: "Lanjutkan",
-                onPress: () => navigation.replace("Main", { user }),
-              },
-            ]
+        try {
+          const prevRoleBucket = savedProfiles?.[selectedRole] || { accounts: [] };
+          const prevAccounts = Array.isArray(prevRoleBucket.accounts) ? prevRoleBucket.accounts : [];
+          const entry = {
+            login,
+            password: pass,
+            nama: user?.nama || login,
+          };
+          const filtered = prevAccounts.filter(
+            (item) => String(item.login || "").toLowerCase() !== login.toLowerCase()
           );
-          return;
-        }
-
-        if (selectedRole === "teknisi" && user?.role !== "petugas") {
-          Alert.alert(
-            "Peran Tidak Sesuai",
-            `Akun ini terdaftar sebagai ${roleText}, bukan Teknisi.\n\nApakah Anda ingin tetap melanjutkan?`,
-            [
-              { text: "Batal", style: "cancel" },
-              {
-                text: "Lanjutkan",
-                onPress: () => navigation.replace("Main", { user }),
-              },
-            ]
-          );
-          return;
-        }
-
-        if (selectedRole === "pelapor" && user?.role !== "mahasiswa") {
-          Alert.alert(
-            "Peran Tidak Sesuai",
-            `Akun ini terdaftar sebagai ${roleText}, bukan Pelapor (Mahasiswa).\n\nApakah Anda ingin tetap melanjutkan?`,
-            [
-              { text: "Batal", style: "cancel" },
-              {
-                text: "Lanjutkan",
-                onPress: () => navigation.replace("Main", { user }),
-              },
-            ]
-          );
-          return;
-        }
-
-        Alert.alert(
-          "Login Berhasil",
-          `Selamat datang, ${user?.nama || "Pengguna"}\n\nPeran: ${roleText}`,
-          [
-            {
-              text: "Lanjut",
-              onPress: () => {
-                navigation.replace("Main", { user });
-              },
+          const nextProfiles = {
+            ...savedProfiles,
+            [selectedRole]: {
+              last: entry,
+              accounts: [entry, ...filtered].slice(0, 6),
             },
-          ]
-        );
+          };
+          setSavedProfiles(nextProfiles);
+          AsyncStorage.setItem(SAVED_PROFILES_KEY, JSON.stringify(nextProfiles)).catch(() => {});
+        } catch {
+          // ignore storage cache error
+        }
+
+        navigation.replace("Main", { user });
       } else {
         Alert.alert(
           "Login Gagal",
@@ -180,14 +216,15 @@ export default function LoginScreen({ navigation }) {
         );
       }
     } catch (error) {
-      let errorMessage = "Tidak dapat terhubung ke server database.";
       if (error?.response?.data?.message) {
-        errorMessage = error.response.data.message;
-      } else if (error?.message) {
-        errorMessage = `${error.message}\n(Server: http://${SERVER_IP}/MonitoringAC/api/)`;
+        const title = error.response.status === 403 ? "Akses Ditolak" : "Login Gagal";
+        Alert.alert(title, error.response.data.message);
+      } else {
+        const errorMessage = error?.message
+          ? `${error.message}\n(Server: http://${SERVER_IP}/MonitoringAC/api/)`
+          : "Tidak dapat terhubung ke server database.";
+        Alert.alert("Koneksi Server", errorMessage);
       }
-
-      Alert.alert("Koneksi Server", errorMessage);
     } finally {
       setLoading(false);
     }
@@ -252,7 +289,7 @@ export default function LoginScreen({ navigation }) {
                         styles.roleTab,
                         selectedRole === "teknisi" && styles.roleTabActive,
                       ]}
-                      onPress={() => setSelectedRole("teknisi")}
+                      onPress={() => handleSelectRole("teknisi")}
                       activeOpacity={0.8}
                     >
                       <Text
@@ -270,7 +307,7 @@ export default function LoginScreen({ navigation }) {
                         styles.roleTab,
                         selectedRole === "admin" && styles.roleTabActive,
                       ]}
-                      onPress={() => setSelectedRole("admin")}
+                      onPress={() => handleSelectRole("admin")}
                       activeOpacity={0.8}
                     >
                       <Text
@@ -288,7 +325,7 @@ export default function LoginScreen({ navigation }) {
                         styles.roleTab,
                         selectedRole === "pelapor" && styles.roleTabActive,
                       ]}
-                      onPress={() => setSelectedRole("pelapor")}
+                      onPress={() => handleSelectRole("pelapor")}
                       activeOpacity={0.8}
                     >
                       <Text
@@ -302,6 +339,66 @@ export default function LoginScreen({ navigation }) {
                     </TouchableOpacity>
                   </View>
                 </View>
+
+                {/* AKUN TERSIMPAN PER ROLE (AUTO-ISI TANPA KETIK PASSWORD ULANG) */}
+                {Array.isArray(savedProfiles?.[selectedRole]?.accounts) &&
+                  savedProfiles[selectedRole].accounts.length > 0 && (
+                    <View
+                      style={{
+                        flexDirection: "row",
+                        flexWrap: "wrap",
+                        gap: 6,
+                        marginBottom: 10,
+                        justifyContent: "center",
+                      }}
+                    >
+                      {savedProfiles[selectedRole].accounts.map((acc) => {
+                        const isSelected =
+                          loginValue.trim().toLowerCase() ===
+                          String(acc.login || "").toLowerCase();
+                        return (
+                          <TouchableOpacity
+                            key={acc.login}
+                            activeOpacity={0.8}
+                            onPress={() => {
+                              setLoginValue(acc.login);
+                              setPassword(acc.password);
+                            }}
+                            style={{
+                              flexDirection: "row",
+                              alignItems: "center",
+                              gap: 5,
+                              paddingHorizontal: 10,
+                              paddingVertical: 5,
+                              borderRadius: 999,
+                              backgroundColor: isSelected
+                                ? "rgba(14, 165, 233, 0.28)"
+                                : "rgba(255, 255, 255, 0.1)",
+                              borderWidth: 1,
+                              borderColor: isSelected
+                                ? "#38BDF8"
+                                : "rgba(255, 255, 255, 0.2)",
+                            }}
+                          >
+                            <MaterialCommunityIcons
+                              name="account-check-outline"
+                              size={13}
+                              color={isSelected ? "#E0F2FE" : "#CBD5E1"}
+                            />
+                            <Text
+                              style={{
+                                fontSize: 11.5,
+                                fontWeight: "600",
+                                color: isSelected ? "#FFFFFF" : "#E2E8F0",
+                              }}
+                            >
+                              {acc.nama || acc.login}
+                            </Text>
+                          </TouchableOpacity>
+                        );
+                      })}
+                    </View>
+                  )}
 
                 {/* USERNAME INPUT */}
                 <View style={styles.inputContainer}>
@@ -321,7 +418,7 @@ export default function LoginScreen({ navigation }) {
                     placeholder={roleMeta.placeholder}
                     placeholderTextColor="#94A3B8"
                     value={loginValue}
-                    onChangeText={setLoginValue}
+                    onChangeText={handleLoginTextChange}
                     autoCapitalize="none"
                     autoCorrect={false}
                   />

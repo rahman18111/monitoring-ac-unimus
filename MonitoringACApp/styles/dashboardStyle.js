@@ -30,9 +30,9 @@ export const getStyles = (isDark = false) =>
       flexDirection: "row",
       justifyContent: "space-between",
       paddingHorizontal: 16,
-      marginTop: 6,
-      marginBottom: 10,
-      gap: 8,
+      marginTop: 8,
+      marginBottom: 12,
+      gap: 10,
     },
 
     quickActionButton: {
@@ -41,9 +41,9 @@ export const getStyles = (isDark = false) =>
       backgroundColor: isDark
         ? "rgba(30, 41, 59, 0.90)"
         : "rgba(255, 255, 255, 0.90)",
-      paddingVertical: 10,
-      paddingHorizontal: 4,
-      borderRadius: 16,
+      paddingVertical: 11,
+      paddingHorizontal: 6,
+      borderRadius: 14,
       borderWidth: 1.2,
       borderColor: isDark
         ? "rgba(56, 189, 248, 0.3)"
@@ -65,8 +65,8 @@ export const getStyles = (isDark = false) =>
     },
 
     quickActionText: {
-      fontSize: 10,
-      fontWeight: "800",
+      fontSize: 11,
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#334155",
       textAlign: "center",
     },
@@ -79,21 +79,21 @@ export const getStyles = (isDark = false) =>
       alignItems: "center",
       justifyContent: "space-between",
       paddingHorizontal: 16,
-      marginTop: 6,
+      marginTop: 8,
       marginBottom: 10,
     },
 
     sectionTitle: {
-      fontSize: 16,
-      fontWeight: "900",
+      fontSize: 15.5,
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
-      letterSpacing: -0.2,
+      letterSpacing: 0,
     },
 
     sectionSubtitle: {
-      fontSize: 11,
+      fontSize: 11.5,
       color: isDark ? "#94A3B8" : "#64748B",
-      marginTop: 1,
+      marginTop: 2,
     },
 
     buildingPill: {
@@ -118,7 +118,7 @@ export const getStyles = (isDark = false) =>
 
     buildingPillText: {
       fontSize: 11,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#38BDF8" : "#0284C7",
       marginLeft: 4,
     },
@@ -176,7 +176,7 @@ export const getStyles = (isDark = false) =>
 
     statBadgeText: {
       fontSize: 9.5,
-      fontWeight: "900",
+      fontWeight: "700",
     },
 
     statNumberRow: {
@@ -187,7 +187,7 @@ export const getStyles = (isDark = false) =>
 
     statNumber: {
       fontSize: 19,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginRight: 4,
     },
@@ -242,7 +242,7 @@ export const getStyles = (isDark = false) =>
 
     distTitle: {
       fontSize: 12,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.5,
     },
@@ -266,7 +266,7 @@ export const getStyles = (isDark = false) =>
 
     realtimeText: {
       fontSize: 9.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#38BDF8" : "#0284C7",
     },
 
@@ -301,7 +301,7 @@ export const getStyles = (isDark = false) =>
 
     distCountText: {
       fontSize: 11,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
 
@@ -337,14 +337,14 @@ export const getStyles = (isDark = false) =>
 
     maintenanceSectionTitle: {
       fontSize: 11.5,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#38BDF8" : "#0284C7",
       letterSpacing: 0.5,
     },
 
     maintenanceLiveCheck: {
       fontSize: 11,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#38BDF8" : "#0284C7",
     },
 
@@ -391,7 +391,7 @@ export const getStyles = (isDark = false) =>
 
     unitTitle: {
       fontSize: 13.5,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.2,
     },
@@ -423,7 +423,7 @@ export const getStyles = (isDark = false) =>
 
     unitStatusText: {
       fontSize: 9.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: "#16A34A",
     },
 
@@ -455,7 +455,7 @@ export const getStyles = (isDark = false) =>
 
     metricValue: {
       fontSize: 11.5,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
 
@@ -496,7 +496,7 @@ export const getStyles = (isDark = false) =>
 
     btnFullHistoryText: {
       fontSize: 11.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: "#FFFFFF",
       letterSpacing: 0.2,
     },
@@ -530,7 +530,7 @@ export const getStyles = (isDark = false) =>
 
     activityHeaderTitle: {
       fontSize: 12,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.5,
     },
@@ -601,7 +601,7 @@ export const getStyles = (isDark = false) =>
 
     activityUnitName: {
       fontSize: 12.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
     },
 

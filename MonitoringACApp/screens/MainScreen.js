@@ -2,18 +2,19 @@ import React, {
   useState,
   useEffect,
   useCallback,
+  useRef,
 } from "react";
 
 import {
   View,
-  Text,
   ActivityIndicator,
   Alert,
-  TouchableOpacity,
-  Platform,
 } from "react-native";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import NotificationModal from "../components/NotificationModal";
+import QRScannerModal from "../components/QRScannerModal";
+import ACHistoryModal from "../components/ACHistoryModal";
+import DetailLaporanMobileModal from "../components/DetailLaporanMobileModal";
+import WhatsAppToast from "../components/WhatsAppToast";
 import { useAppTheme } from "../context/ThemeContext";
 
 // ==========================================
@@ -32,6 +33,7 @@ import DataACScreen from "./DataACScreen";
 import AddACScreen from "./AddACScreen";
 import ServiceScreen from "./ServiceScreen";
 import LaporkanMasalahScreen from "./LaporkanMasalahScreen";
+import NotificationScreen from "./NotificationScreen";
 
 // ==========================================
 // API
@@ -68,8 +70,8 @@ export default function MainScreen({
   const user = route?.params?.user || {
     id: 1,
     nama: "Administrator",
-    username: "Admin1",
-    nim: "A11.2023.12345",
+    username: "admin",
+    nim: null,
     role: "administrator",
     status: "Aktif",
   };
@@ -105,26 +107,102 @@ export default function MainScreen({
   // ==================================================
 
   const [loading, setLoading] = useState(false);
+  const [reports, setReports] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifModal, setShowNotifModal] = useState(false);
+  const [showQuickScanner, setShowQuickScanner] = useState(false);
+  const [quickHistoryAC, setQuickHistoryAC] = useState(null);
+  const [quickTicketId, setQuickTicketId] = useState(null);
+  const [preselectedReportAC, setPreselectedReportAC] = useState(null);
+  const [toastNotif, setToastNotif] = useState(null);
+  const notifInitializedRef = useRef(false);
+  const lastSeenNotifIdRef = useRef(0);
+
+  const loadReports = useCallback(async () => {
+    try {
+      const role = String(user?.role || "mahasiswa").toLowerCase();
+      const parts = [];
+      if (role === "petugas" || role === "teknisi") {
+        parts.push("role=petugas");
+        if (user?.id) parts.push(`teknisi_id=${encodeURIComponent(user.id)}`);
+      } else if (role === "mahasiswa" || role === "pelapor") {
+        parts.push("role=mahasiswa");
+        if (user?.id) parts.push(`user_id=${encodeURIComponent(user.id)}`);
+      } else {
+        parts.push("role=administrator");
+      }
+      const res = await API.get(`get_laporan_masalah.php?${parts.join("&")}`);
+      if (res.data?.success) {
+        setReports(Array.isArray(res.data.data) ? res.data.data : []);
+      }
+    } catch {
+      // ignore
+    }
+  }, [user?.id, user?.role]);
 
   const loadNotifications = useCallback(async () => {
     if (!user?.id) return;
     try {
       const res = await API.get(`get_notifikasi.php?user_id=${user.id}`);
       if (res.data?.success) {
+        const list = Array.isArray(res.data.data?.notifications)
+          ? res.data.data.notifications
+          : [];
         setUnreadCount(res.data.data?.unread_count || 0);
+
+        const latestId = list.reduce(
+          (max, item) => Math.max(max, Number(item.id) || 0),
+          0
+        );
+        if (!notifInitializedRef.current) {
+          notifInitializedRef.current = true;
+          lastSeenNotifIdRef.current = latestId;
+        } else if (latestId > lastSeenNotifIdRef.current) {
+          lastSeenNotifIdRef.current = latestId;
+          const newestUnread =
+            list.find(
+              (n) => Number(n.is_read) === 0 && Number(n.id) === latestId
+            ) || list.find((n) => Number(n.is_read) === 0);
+          if (newestUnread) {
+            setToastNotif(newestUnread);
+            loadReports();
+          }
+        }
       }
-    } catch (e) {
+    } catch {
       // ignore
     }
-  }, [user?.id]);
+  }, [user?.id, loadReports]);
+
+  const handlePressToast = useCallback(
+    (notif) => {
+      setToastNotif(null);
+      if (notif?.id) {
+        API.post("mark_notifikasi_read.php", { notifikasi_id: notif.id })
+          .then(() => loadNotifications())
+          .catch(() => {});
+      }
+      if (notif?.laporan_id) {
+        setQuickTicketId(notif.laporan_id);
+      }
+    },
+    [loadNotifications]
+  );
 
   useEffect(() => {
     loadNotifications();
-    const timer = setInterval(loadNotifications, 30000);
-    return () => clearInterval(timer);
-  }, [loadNotifications]);
+    loadReports();
+    const notifTimer = setInterval(() => {
+      loadNotifications();
+    }, 5000);
+    const reportTimer = setInterval(() => {
+      loadReports();
+    }, 20000);
+    return () => {
+      clearInterval(notifTimer);
+      clearInterval(reportTimer);
+    };
+  }, [loadNotifications, loadReports]);
 
   // ==================================================
   // AMBIL DATA AC DARI DATABASE
@@ -640,49 +718,32 @@ export default function MainScreen({
     acData diperbarui
   */
 
-  const handleUpdateAC = useCallback(
-    async () => {
-
-      console.log(
-        "================================="
-      );
-
-      console.log(
-        "MEMPERBARUI DATA AC..."
-      );
-
-      console.log(
-        "================================="
-      );
-
-      await loadACData();
-
-    },
-    [loadACData]
-  );
-
   // ==================================================
   // GANTI MENU
   // ==================================================
 
-  const handleMenuChange = useCallback(
-    (menu) => {
+  const handleRefreshAll = useCallback(async () => {
+    await Promise.all([loadACData(), loadReports(), loadNotifications()]);
+  }, [loadACData, loadReports, loadNotifications]);
 
-      setActive(menu);
-
-    },
-    []
-  );
+  const handleMenuChange = useCallback((menu) => {
+    const k = String(menu || "").trim().toLowerCase().replace(/[\s_-]+/g, "");
+    if (k === "scanqr") {
+      setShowQuickScanner(true);
+      return;
+    }
+    setActive(menu);
+  }, []);
 
   // ==================================================
-  // RENDER SCREEN (ROBUST MULTI-KEY SUPPORT)
+  // RENDER SCREEN (ROLE-BASED CLEAN ROUTING)
   // ==================================================
 
   const renderScreen = () => {
     const raw = String(active || "").trim();
     const key = raw.toLowerCase().replace(/[\s_-]+/g, "");
 
-    // DATA AC
+    // DATA AC (Akses Admin / Quick Check)
     if (key === "dataac" || key === "data" || key === "ac") {
       return (
         <DataACScreen
@@ -690,12 +751,12 @@ export default function MainScreen({
           acData={acData}
           setAcData={setAcData}
           loading={loading}
-          onRefresh={loadACData}
+          onRefresh={handleRefreshAll}
         />
       );
     }
 
-    // TAMBAH AC
+    // TAMBAH AC (Admin)
     if (key === "tambahac" || key === "tambah" || key === "addac") {
       return (
         <AddACScreen
@@ -707,15 +768,78 @@ export default function MainScreen({
       );
     }
 
-    // SERVICE
-    if (key === "service" || key === "servis") {
+    // TUGAS TEKNISI & VALIDASI ADMIN (ServiceScreen terfokus)
+    if (key === "tugassaya" || key === "service" || key === "servis") {
       return (
         <ServiceScreen
           user={user}
           acData={acData}
           setAcData={setAcData}
-          onUpdateAC={handleUpdateAC}
+          onUpdateAC={handleRefreshAll}
           loading={loading}
+          mode="tugas"
+        />
+      );
+    }
+
+    if (key === "riwayatpekerjaan") {
+      return (
+        <ServiceScreen
+          user={user}
+          acData={acData}
+          setAcData={setAcData}
+          onUpdateAC={handleRefreshAll}
+          loading={loading}
+          mode="riwayat"
+        />
+      );
+    }
+
+    if (key === "laporanmasuk") {
+      return (
+        <ServiceScreen
+          user={user}
+          acData={acData}
+          setAcData={setAcData}
+          onUpdateAC={handleRefreshAll}
+          loading={loading}
+          mode="laporan_masuk"
+        />
+      );
+    }
+
+    if (key === "penugasan") {
+      return (
+        <ServiceScreen
+          user={user}
+          acData={acData}
+          setAcData={setAcData}
+          onUpdateAC={handleRefreshAll}
+          loading={loading}
+          mode="penugasan"
+        />
+      );
+    }
+
+    if (key === "validasihasil") {
+      return (
+        <ServiceScreen
+          user={user}
+          acData={acData}
+          setAcData={setAcData}
+          onUpdateAC={handleRefreshAll}
+          loading={loading}
+          mode="validasi_hasil"
+        />
+      );
+    }
+
+    // NOTIFIKASI
+    if (key === "notifikasi" || key === "notif") {
+      return (
+        <NotificationScreen
+          user={user}
+          onNotificationsUpdated={loadNotifications}
         />
       );
     }
@@ -730,32 +854,43 @@ export default function MainScreen({
       );
     }
 
-    // LAPORAN MASALAH / LAPORAN SAYA
-    if (
-      key === "laporan" ||
-      key === "lapormasalah" ||
-      key === "laporkanmasalah" ||
-      key === "lapor"
-    ) {
+    // BUAT LAPORAN & RIWAYAT LAPORAN (MAHASISWA)
+    if (key === "buatlaporan" || key === "laporan" || key === "lapormasalah" || key === "laporkanmasalah" || key === "lapor") {
       return (
         <LaporkanMasalahScreen
           user={user}
           acData={acData}
-          onRefreshParent={loadACData}
+          initialTab="buat"
+          initialSelectedAC={preselectedReportAC}
+          onRefreshParent={handleRefreshAll}
         />
       );
     }
 
-    // DEFAULT / HOME / BERANDA / DASHBOARD
+    if (key === "riwayatlaporan" || key === "riwayat") {
+      return (
+        <LaporkanMasalahScreen
+          user={user}
+          acData={acData}
+          initialTab="riwayat"
+          onRefreshParent={handleRefreshAll}
+        />
+      );
+    }
+
+    // DEFAULT / BERANDA
     return (
       <DashboardScreen
         user={user}
         acData={acData}
+        reports={reports}
+        unreadCount={unreadCount}
         loading={loading}
         setActive={handleMenuChange}
         onNavigate={handleMenuChange}
-        onRefresh={loadACData}
-        onOpenNotifications={() => setShowNotifModal(true)}
+        onRefresh={handleRefreshAll}
+        onOpenQRScanner={() => setShowQuickScanner(true)}
+        onOpenNotifications={() => setActive("Notifikasi")}
       />
     );
   };
@@ -803,15 +938,71 @@ export default function MainScreen({
 
       <NotificationModal
         visible={showNotifModal}
-        onClose={() => setShowNotifModal(false)}
+        onClose={() => {
+          setShowNotifModal(false);
+          loadNotifications();
+        }}
         user={user}
         onSelectNotification={(notif) => {
           setShowNotifModal(false);
+          loadNotifications();
           if (notif.laporan_id) {
-            setActive("Laporan");
+            setQuickTicketId(notif.laporan_id);
           }
         }}
       />
+
+      {/* QUICK QR SCANNER MODAL */}
+      <QRScannerModal
+        visible={showQuickScanner}
+        onClose={() => setShowQuickScanner(false)}
+        acList={acData}
+        role={user?.role || "mahasiswa"}
+        onScanSuccess={(scannedAC) => {
+          setShowQuickScanner(false);
+          const roleLower = String(user?.role || "").toLowerCase();
+          if (roleLower === "mahasiswa" || roleLower === "pelapor") {
+            setPreselectedReportAC(scannedAC);
+            setActive("BuatLaporan");
+            return;
+          }
+          if (roleLower === "petugas" || roleLower === "teknisi") {
+            const matchTicket = reports.find(
+              (r) =>
+                r.status !== "Selesai" &&
+                r.status !== "Ditolak" &&
+                (String(r.ac_id) === String(scannedAC.id) ||
+                  String(r.kode_ac || "").toUpperCase() === String(scannedAC.kode_ac || "").toUpperCase())
+            );
+            if (matchTicket) {
+              setQuickTicketId(matchTicket.id);
+              return;
+            }
+          }
+          setQuickHistoryAC(scannedAC);
+        }}
+      />
+
+      {quickHistoryAC ? (
+        <ACHistoryModal
+          visible={!!quickHistoryAC}
+          onClose={() => setQuickHistoryAC(null)}
+          ac={quickHistoryAC}
+          user={user}
+          onUpdated={handleRefreshAll}
+        />
+      ) : null}
+
+      {quickTicketId ? (
+        <DetailLaporanMobileModal
+          visible={!!quickTicketId}
+          onClose={() => setQuickTicketId(null)}
+          laporanId={quickTicketId}
+          user={user}
+          onUpdated={handleRefreshAll}
+          onOpenHistory={(ac) => setQuickHistoryAC(ac)}
+        />
+      ) : null}
 
       {/* ==========================================
           BOTTOM MENU
@@ -820,7 +1011,15 @@ export default function MainScreen({
       <BottomMenu
         user={user}
         active={active}
+        unreadCount={unreadCount}
         setActive={handleMenuChange}
+      />
+
+      {/* FLOATING HEADS-UP TOAST NOTIFICATION (GAYA WHATSAPP) */}
+      <WhatsAppToast
+        notification={toastNotif}
+        onPress={handlePressToast}
+        onDismiss={() => setToastNotif(null)}
       />
 
     </View>

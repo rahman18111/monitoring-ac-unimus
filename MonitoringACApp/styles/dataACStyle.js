@@ -103,7 +103,7 @@ export const getStyles = (isDark = false) =>
 
     filterChipTextActive: {
       color: "#FFFFFF",
-      fontWeight: "900",
+      fontWeight: "700",
     },
 
     statsCardRow: {
@@ -135,7 +135,7 @@ export const getStyles = (isDark = false) =>
 
     statBoxVal: {
       fontSize: 16,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginBottom: 2,
     },
@@ -156,7 +156,7 @@ export const getStyles = (isDark = false) =>
 
     sectionTitle: {
       fontSize: 13,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#38BDF8" : "#0284C7",
       letterSpacing: 0.6,
     },
@@ -184,7 +184,7 @@ export const getStyles = (isDark = false) =>
 
     cardKode: {
       fontSize: 16,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.2,
     },
@@ -200,7 +200,7 @@ export const getStyles = (isDark = false) =>
 
     idBadgeText: {
       fontSize: 9.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#38BDF8" : "#0284C7",
     },
 
@@ -220,7 +220,7 @@ export const getStyles = (isDark = false) =>
 
     cardStatusText: {
       fontSize: 11,
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     bgGreen: {
@@ -265,7 +265,7 @@ export const getStyles = (isDark = false) =>
 
     specVal: {
       fontSize: 11.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginTop: 2,
     },
@@ -315,7 +315,7 @@ export const getStyles = (isDark = false) =>
 
     btnActionPrimaryText: {
       fontSize: 11.5,
-      fontWeight: "800",
+      fontWeight: "600",
       color: "#FFFFFF",
     },
 
@@ -332,7 +332,7 @@ export const getStyles = (isDark = false) =>
 
     title: {
       fontSize: 22,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       letterSpacing: 0.3,
     },
@@ -412,7 +412,7 @@ export const getStyles = (isDark = false) =>
 
     filterTextActive: {
       color: "#FFFFFF",
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     filterDot: {
@@ -481,7 +481,7 @@ export const getStyles = (isDark = false) =>
 
     summaryNumber: {
       fontSize: 16,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginTop: 1,
       marginBottom: 2,
@@ -517,7 +517,7 @@ export const getStyles = (isDark = false) =>
 
     listTitle: {
       fontSize: 13,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#38BDF8" : "#0284C7",
       letterSpacing: 0.3,
     },
@@ -564,7 +564,7 @@ export const getStyles = (isDark = false) =>
 
     emptyTitle: {
       fontSize: 15,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       textAlign: "center",
     },
@@ -640,7 +640,7 @@ export const getStyles = (isDark = false) =>
 
     acName: {
       fontSize: 15,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginRight: 6,
     },
@@ -652,7 +652,7 @@ export const getStyles = (isDark = false) =>
       borderRadius: 6,
       paddingHorizontal: 6,
       paddingVertical: 2,
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     // ==================================================
@@ -708,7 +708,7 @@ export const getStyles = (isDark = false) =>
     specValue: {
       fontSize: 12,
       color: isDark ? "#F8FAFC" : "#0F172A",
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     // ==================================================
@@ -740,7 +740,7 @@ export const getStyles = (isDark = false) =>
 
     detailValue: {
       fontSize: 10,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginTop: 1,
     },
@@ -784,7 +784,7 @@ export const getStyles = (isDark = false) =>
 
     statusText: {
       fontSize: 10.5,
-      fontWeight: "800",
+      fontWeight: "600",
     },
 
     textBeroperasi: {
@@ -856,7 +856,7 @@ export const getStyles = (isDark = false) =>
 
     nextServiceLabel: {
       fontSize: 7,
-      fontWeight: "800",
+      fontWeight: "600",
       color: isDark ? "#FBBF24" : "#854D0E",
       letterSpacing: 0.3,
       marginLeft: 6,
@@ -865,7 +865,7 @@ export const getStyles = (isDark = false) =>
 
     nextServiceDate: {
       fontSize: 10,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F8FAFC" : "#0F172A",
       marginLeft: 6,
     },
@@ -889,7 +889,7 @@ export const getStyles = (isDark = false) =>
 
     overdueText: {
       fontSize: 6.5,
-      fontWeight: "900",
+      fontWeight: "700",
       color: isDark ? "#F87171" : "#DC2626",
       marginLeft: 3,
     },

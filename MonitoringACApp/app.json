@@ -27,6 +27,12 @@
           "backgroundColor": "#ffffff"
         }
       ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Izinkan $(PRODUCT_NAME) mengakses kamera untuk memindai QR Code unit AC dan mendokumentasikan perbaikan."
+        }
+      ],
       "expo-font",
       "expo-status-bar"
     ]

@@ -105,7 +105,7 @@ const styles = StyleSheet.create({
 
     fontSize: 16,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#FFFFFF",
 
@@ -151,7 +151,7 @@ const styles = StyleSheet.create({
 
     fontSize: 13,
 
-    fontWeight: "800",
+    fontWeight: "600",
 
     color: "#FFFFFF",
 
