@@ -19,7 +19,7 @@
 
 .laporan-control-card h3 {
   font-size: 1rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #0F172A;
   margin-bottom: 1rem;
 }
@@ -117,7 +117,7 @@
 
 .kop-text-box h1 {
   font-size: 1.15rem;
-  font-weight: 900;
+  font-weight: 700;
   color: #0284C7;
   margin: 2px 0;
   letter-spacing: 0.5px;
@@ -126,7 +126,7 @@
 
 .kop-text-box h3 {
   font-size: 0.85rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #0F172A;
   margin: 2px 0;
   text-transform: uppercase;
@@ -152,7 +152,7 @@
 
 .report-title-section h4 {
   font-size: 0.95rem;
-  font-weight: 900;
+  font-weight: 700;
   color: #0F172A;
   letter-spacing: 0.5px;
   text-transform: uppercase;
@@ -208,7 +208,7 @@
 .rep-stat-item strong {
   display: block;
   font-size: 1.15rem;
-  font-weight: 800;
+  font-weight: 600;
   color: #0284C7;
   margin-top: 2px;
 }
@@ -229,7 +229,7 @@
 
 .report-table th {
   background: #F1F5F9;
-  font-weight: 800;
+  font-weight: 600;
   color: #0F172A;
   text-align: left;
 }
@@ -303,7 +303,7 @@
 }
 
 .signature-name {
-  font-weight: 800;
+  font-weight: 600;
 }
 
 /* ==========================================================

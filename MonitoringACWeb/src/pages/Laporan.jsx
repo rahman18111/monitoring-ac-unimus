@@ -1,5 +1,7 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import API from "../services/api";
+import TopbarActions from "../components/TopbarActions";
 import "../styles/laporan.css";
 
 const NAMA_BULAN = [
@@ -7,8 +9,13 @@ const NAMA_BULAN = [
   "Juli", "Agustus", "September", "Oktober", "November", "Desember"
 ];
 
-export default function Laporan() {
-  const [activeTab, setActiveTab] = useState("inventaris"); // 'inventaris' | 'bulanan'
+export default function Laporan({ defaultTab = "inventaris" }) {
+  const { topbarSlot } = useOutletContext() || {};
+  const [activeTab, setActiveTab] = useState(defaultTab); // 'inventaris' | 'bulanan'
+
+  useEffect(() => {
+    setActiveTab(defaultTab);
+  }, [defaultTab]);
 
   // State Laporan Inventaris
   const [data, setData] = useState([]);
@@ -156,9 +163,11 @@ export default function Laporan() {
         </div>
 
         <div className="header-actions">
-          <button className="btn-secondary" onClick={() => (activeTab === "inventaris" ? loadData() : loadRekapBulanan())}>
-            Segarkan
-          </button>
+          <TopbarActions
+            topbarSlot={topbarSlot}
+            onRefresh={() => (activeTab === "inventaris" ? loadData() : loadRekapBulanan())}
+            loading={activeTab === "inventaris" ? loading : loadingBulanan}
+          />
           <button className="btn-primary" onClick={handlePrint}>
             🖨️ Cetak Laporan (Print / PDF)
           </button>

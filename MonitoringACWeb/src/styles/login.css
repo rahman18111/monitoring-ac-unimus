@@ -67,33 +67,30 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  border-radius: 20px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1.5px solid rgba(56, 189, 248, 0.35);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  background: transparent;
 }
 
 .login-logo-box img {
-  width: 54px;
-  height: 54px;
+  width: 66px;
+  height: 66px;
   object-fit: contain;
 }
 
 .login-brand {
-  font-size: 20px;
-  font-weight: 900;
+  font-size: 19px;
+  font-weight: 700;
   color: #FFFFFF;
-  letter-spacing: 2px;
+  letter-spacing: 0.8px;
   text-align: center;
 }
 
 .login-institution {
-  font-size: 9.5px;
-  font-weight: 700;
+  font-size: 10px;
+  font-weight: 600;
   color: #BAE6FD;
-  letter-spacing: 0.8px;
+  letter-spacing: 0.5px;
   text-align: center;
-  margin-top: 3px;
+  margin-top: 4px;
   text-transform: uppercase;
 }
 
@@ -106,16 +103,17 @@
 }
 
 .login-heading h1 {
-  font-size: 24px;
-  font-weight: 900;
+  font-size: 22px;
+  font-weight: 700;
   color: #FFFFFF;
-  letter-spacing: 0.3px;
-  line-height: 1.2;
+  letter-spacing: 0.2px;
+  line-height: 1.25;
   margin: 0;
 }
 
 .login-heading p {
-  font-size: 12px;
+  font-size: 12.5px;
+  font-weight: 400;
   color: #E0F2FE;
   margin: 6px auto 0;
   line-height: 1.5;
@@ -153,14 +151,14 @@
   align-items: center;
   justify-content: center;
   font-size: 12px;
-  font-weight: 800;
+  font-weight: 600;
   flex-shrink: 0;
 }
 
 .login-field label {
   display: block;
   font-size: 11px;
-  font-weight: 800;
+  font-weight: 600;
   color: #BAE6FD;
   margin-bottom: 6px;
   letter-spacing: 0.8px;
@@ -195,12 +193,28 @@
 .login-input input {
   flex: 1;
   min-width: 0;
+  width: 100%;
   border: none;
   background: transparent;
+  background-color: transparent;
   outline: none;
+  box-shadow: none;
   font-size: 14px;
   color: #FFFFFF;
+  caret-color: #FFFFFF;
   font-weight: 500;
+}
+
+.login-input input:-webkit-autofill,
+.login-input input:-webkit-autofill:hover,
+.login-input input:-webkit-autofill:focus,
+.login-input input:-webkit-autofill:active {
+  -webkit-text-fill-color: #FFFFFF !important;
+  caret-color: #FFFFFF !important;
+  -webkit-background-clip: text !important;
+  background-color: transparent !important;
+  box-shadow: none !important;
+  transition: background-color 9999999s ease-in-out 0s, color 9999999s ease-in-out 0s !important;
 }
 
 .login-input input::placeholder {
@@ -237,8 +251,8 @@
   background: #0284C7;
   color: #FFFFFF;
   font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 1.5px;
+  font-weight: 600;
+  letter-spacing: 0.8px;
   cursor: pointer;
   transition: all 0.25s ease;
   box-shadow: 0 8px 22px rgba(2, 132, 199, 0.45);

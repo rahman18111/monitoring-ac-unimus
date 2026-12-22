@@ -34,7 +34,7 @@
 
 .tentang-hero-card h2 {
   font-size: 22px;
-  font-weight: 900;
+  font-weight: 700;
   color: var(--text-main);
   letter-spacing: 0.5px;
 }
@@ -93,7 +93,7 @@
 
 .card-head-title h3 {
   font-size: 16px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-main);
 }
 

@@ -128,6 +128,16 @@ export default function AddAC() {
 
     try {
       setLoading(true);
+      let currentUser = null;
+      try {
+        currentUser = JSON.parse(
+          sessionStorage.getItem("admin_user") ||
+            localStorage.getItem("admin_user") ||
+            "{}"
+        );
+      } catch {
+        currentUser = {};
+      }
       const payload = {
         kode_ac: form.kode_ac.trim(),
         gedung: gedungFinal,
@@ -138,6 +148,7 @@ export default function AddAC() {
         status: form.status,
         tanggal_mulai_operasi: form.tanggal_mulai_operasi,
         interval_service: Number(form.interval_service) || 90,
+        role: currentUser?.role || "administrator",
       };
 
       const response = await API.post("add_ac.php", payload);

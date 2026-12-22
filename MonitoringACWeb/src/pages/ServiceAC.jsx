@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import API from "../services/api";
+import TopbarActions from "../components/TopbarActions";
 import "../styles/service.css";
 
 export default function ServiceAC() {
+  const { topbarSlot } = useOutletContext() || {};
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -126,9 +129,20 @@ export default function ServiceAC() {
       setProcessingId(item.id);
       setConfirmModal(null);
 
+      let currentUser = null;
+      try {
+        currentUser = JSON.parse(
+          sessionStorage.getItem("admin_user") ||
+            localStorage.getItem("admin_user") ||
+            "{}"
+        );
+      } catch {
+        currentUser = {};
+      }
       const response = await API.post("update_ac.php", {
         id: Number(item.id),
         aksi: action,
+        role: currentUser?.role || "administrator",
       });
 
       if (response.data?.success) {
@@ -166,18 +180,7 @@ export default function ServiceAC() {
 
   return (
     <div className="service-page">
-      {/* TOOLBAR ATAS SEJAJAR */}
-      <div className="page-action-bar">
-        <div className="section-title-tag">
-          <strong>Jadwal Pemeliharaan & Status Service Unit AC</strong>
-        </div>
-
-        <div className="header-actions">
-          <button className="btn-primary" onClick={loadData} disabled={loading}>
-            {loading ? "Memperbarui..." : "Perbarui Data"}
-          </button>
-        </div>
-      </div>
+      <TopbarActions topbarSlot={topbarSlot} onRefresh={loadData} loading={loading} />
 
       {/* FEEDBACK ALERT */}
       {feedback.text && (

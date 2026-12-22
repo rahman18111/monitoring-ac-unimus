@@ -22,15 +22,35 @@ export default function DetailLaporanModal({
   const [showRevisionForm, setShowRevisionForm] = useState(false);
   const [showRejectForm, setShowRejectForm] = useState(false);
   const [rejectionReason, setRejectionReason] = useState("");
+  const [temuanApprovalNote, setTemuanApprovalNote] = useState("");
+  const [showTemuanRejectForm, setShowTemuanRejectForm] = useState(false);
+  const [temuanRejectNote, setTemuanRejectNote] = useState("");
   const [newComment, setNewComment] = useState("");
   const [activePhoto, setActivePhoto] = useState(null);
 
   let currentUser = null;
   try {
-    currentUser = JSON.parse(localStorage.getItem("admin_user") || "{}");
+    currentUser = JSON.parse(
+      sessionStorage.getItem("admin_user") ||
+        localStorage.getItem("admin_user") ||
+        "{}"
+    );
   } catch {
     currentUser = {};
   }
+
+  const assetBaseUrl =
+    API.defaults?.baseURL?.replace(/api\/?$/i, "") || "http://127.0.0.1/MonitoringAC/";
+
+  const formatRupiah = (val) => {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return "-";
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0,
+    }).format(num);
+  };
 
   const loadDetail = async () => {
     if (!laporanId) return;
@@ -98,7 +118,7 @@ export default function DetailLaporanModal({
       } else {
         setFeedback({ type: "error", text: res.data?.message || "Gagal menugaskan teknisi." });
       }
-    } catch (err) {
+    } catch {
       setFeedback({ type: "error", text: "Terjadi kesalahan saat menugaskan teknisi." });
     } finally {
       setSubmitting(false);
@@ -120,7 +140,7 @@ export default function DetailLaporanModal({
         laporan_id: laporanId,
         aksi: "tolak",
         alasan_penolakan: rejectionReason.trim(),
-        user_id: currentUser?.id || 1,
+        admin_id: currentUser?.id || 1,
       });
 
       if (res.data?.success) {
@@ -132,7 +152,7 @@ export default function DetailLaporanModal({
       } else {
         setFeedback({ type: "error", text: res.data?.message || "Gagal menolak laporan." });
       }
-    } catch (err) {
+    } catch {
       setFeedback({ type: "error", text: "Terjadi kesalahan saat menolak laporan." });
     } finally {
       setSubmitting(false);
@@ -158,7 +178,7 @@ export default function DetailLaporanModal({
       } else {
         setFeedback({ type: "error", text: res.data?.message || "Gagal menyetujui laporan." });
       }
-    } catch (err) {
+    } catch {
       setFeedback({ type: "error", text: "Gagal memproses validasi persetujuan." });
     } finally {
       setSubmitting(false);
@@ -192,8 +212,78 @@ export default function DetailLaporanModal({
       } else {
         setFeedback({ type: "error", text: res.data?.message || "Gagal mengembalikan laporan." });
       }
-    } catch (err) {
+    } catch {
       setFeedback({ type: "error", text: "Gagal mengembalikan laporan perbaikan." });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle Validasi Temuan & Biaya: Setujui Penggantian & Biaya
+  const handleApproveTemuanBiaya = async () => {
+    try {
+      setSubmitting(true);
+      setFeedback({ type: "", text: "" });
+      const res = await API.post("validate_temuan_biaya.php", {
+        laporan_id: laporanId,
+        admin_id: currentUser?.id || 1,
+        role: currentUser?.role || "administrator",
+        keputusan: "setujui",
+        catatan: temuanApprovalNote.trim(),
+      });
+
+      if (res.data?.success) {
+        setFeedback({ type: "success", text: res.data.message });
+        setTemuanApprovalNote("");
+        setShowTemuanRejectForm(false);
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        setFeedback({ type: "error", text: res.data?.message || "Gagal menyetujui temuan & biaya." });
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err?.response?.data?.message || "Gagal memproses persetujuan temuan & biaya.",
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Handle Validasi Temuan & Biaya: Tolak / Minta Penyesuaian
+  const handleRejectTemuanBiaya = async (e) => {
+    e.preventDefault();
+    if (!temuanRejectNote.trim()) {
+      setFeedback({ type: "error", text: "Catatan penyesuaian wajib diisi saat menolak pengajuan biaya." });
+      return;
+    }
+
+    try {
+      setSubmitting(true);
+      setFeedback({ type: "", text: "" });
+      const res = await API.post("validate_temuan_biaya.php", {
+        laporan_id: laporanId,
+        admin_id: currentUser?.id || 1,
+        role: currentUser?.role || "administrator",
+        keputusan: "tolak",
+        catatan: temuanRejectNote.trim(),
+      });
+
+      if (res.data?.success) {
+        setFeedback({ type: "success", text: res.data.message });
+        setTemuanRejectNote("");
+        setShowTemuanRejectForm(false);
+        await loadDetail();
+        if (onUpdated) onUpdated();
+      } else {
+        setFeedback({ type: "error", text: res.data?.message || "Gagal menolak pengajuan temuan & biaya." });
+      }
+    } catch (err) {
+      setFeedback({
+        type: "error",
+        text: err?.response?.data?.message || "Terjadi kesalahan saat memproses penyesuaian biaya.",
+      });
     } finally {
       setSubmitting(false);
     }
@@ -230,7 +320,7 @@ export default function DetailLaporanModal({
   const steps = [
     { num: 1, label: "Laporan Dibuat", done: true },
     { num: 2, label: "Penugasan Teknisi", done: status !== "Menunggu Validasi Admin" && status !== "Menunggu Validasi" && status !== "Menunggu" && status !== "Ditolak" },
-    { num: 3, label: "Pemeriksaan", done: status === "Dalam Pemeriksaan" || status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai" || status === "Perlu Perbaikan Ulang" },
+    { num: 3, label: "Pemeriksaan", done: status === "Dalam Pemeriksaan" || status === "Menunggu Validasi Temuan & Biaya" || status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai" || status === "Perlu Perbaikan Ulang" },
     { num: 4, label: "Perbaikan", done: status === "Dalam Perbaikan" || status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai" },
     { num: 5, label: "Validasi Hasil", done: status === "Menunggu Validasi Hasil Perbaikan" || status === "Selesai" },
     { num: 6, label: "Selesai", done: status === "Selesai" || status === "Berhasil Diperbaiki" },
@@ -340,8 +430,8 @@ export default function DetailLaporanModal({
                   {lap.foto && (
                     <div className="detail-photo-section">
                       <span className="photo-lbl">Foto Bukti Kerusakan Pelapor:</span>
-                      <div className="photo-preview-box" onClick={() => setActivePhoto(`http://127.0.0.1/MonitoringAC/${lap.foto}`)}>
-                        <img src={`http://127.0.0.1/MonitoringAC/${lap.foto}`} alt="Foto Pelapor" />
+                      <div className="photo-preview-box" onClick={() => setActivePhoto(`${assetBaseUrl}${lap.foto}`)}>
+                        <img src={`${assetBaseUrl}${lap.foto}`} alt="Foto Pelapor" />
                         <span className="photo-zoom-hint">Klik untuk perbesar</span>
                       </div>
                     </div>
@@ -436,7 +526,7 @@ export default function DetailLaporanModal({
                             rows="3"
                             placeholder="Tuliskan alasan penolakan secara jelas kepada pelapor..."
                             value={rejectionReason}
-                            onChange={(e) => setRevisiAdmin(e.target.value) || setRejectionReason(e.target.value)}
+                            onChange={(e) => setRejectionReason(e.target.value)}
                             required
                           ></textarea>
                         </div>
@@ -471,9 +561,14 @@ export default function DetailLaporanModal({
                   </div>
                 )}
 
-                {/* 2. TAHAP: DITUGASKAN / DALAM PEMERIKSAAN / DALAM PERBAIKAN */}
-                {(status === "Ditugaskan" || status === "Dalam Pemeriksaan" || status === "Dalam Perbaikan" || status === "Sedang Dikerjakan" || status === "Perlu Perbaikan Ulang") && (
-                  <div className={`detail-action-card ${status === "Perlu Perbaikan Ulang" ? "card-warning" : "card-info"}`}>
+                {/* 2. TAHAP: DITUGASKAN / DALAM PEMERIKSAAN / VALIDASI TEMUAN & BIAYA / DALAM PERBAIKAN */}
+                {(status === "Ditugaskan" ||
+                  status === "Dalam Pemeriksaan" ||
+                  status === "Menunggu Validasi Temuan & Biaya" ||
+                  status === "Dalam Perbaikan" ||
+                  status === "Sedang Dikerjakan" ||
+                  status === "Perlu Perbaikan Ulang") && (
+                  <div className={`detail-action-card ${status === "Perlu Perbaikan Ulang" ? "card-warning" : status === "Menunggu Validasi Temuan & Biaya" ? "highlight-approval-card" : "card-info"}`}>
                     <h4>👷‍♂️ Status Pengerjaan Teknisi ({status})</h4>
                     <p>
                       Ditugaskan kepada: <strong>{lap.nama_teknisi || "Teknisi"}</strong>
@@ -490,6 +585,111 @@ export default function DetailLaporanModal({
                         <p>"{lap.catatan_pemeriksaan}"</p>
                       </div>
                     )}
+
+                    {/* TEMUAN KOMPONEN & ESTIMASI BIAYA (OPSIONAL) */}
+                    {(lap.temuan_komponen || status === "Menunggu Validasi Temuan & Biaya") && (
+                      <div className="temuan-cost-box">
+                        <div className="temuan-cost-head">
+                          <strong>Temuan Penggantian Komponen & Estimasi Biaya</strong>
+                          <span className={`temuan-status-chip chip-${String(lap.status_validasi_temuan || "Menunggu").toLowerCase().replace(/\s+/g, "-")}`}>
+                            {lap.status_validasi_temuan || "Menunggu Validasi"}
+                          </span>
+                        </div>
+                        <div className="tech-report-summary" style={{ marginTop: "0.5rem", marginBottom: "0.5rem" }}>
+                          <div className="report-row">
+                            <span className="rep-lbl">Komponen Diganti:</span>
+                            <strong className="rep-val">{lap.temuan_komponen || "-"}</strong>
+                          </div>
+                          <div className="report-row">
+                            <span className="rep-lbl">Alasan / Pemeriksaan:</span>
+                            <span className="rep-val">{lap.temuan_alasan || "-"}</span>
+                          </div>
+                          <div className="report-row">
+                            <span className="rep-lbl">Estimasi Biaya:</span>
+                            <strong className="rep-val text-amber">{formatRupiah(lap.estimasi_biaya)}</strong>
+                          </div>
+                          {lap.catatan_validasi_temuan && (
+                            <div className="report-row">
+                              <span className="rep-lbl">Catatan Admin:</span>
+                              <span className="rep-val">"{lap.catatan_validasi_temuan}"</span>
+                            </div>
+                          )}
+                        </div>
+
+                        {lap.foto_temuan && (
+                          <div className="documentation-photos-box" style={{ marginBottom: "0.65rem" }}>
+                            <span className="doc-lbl">Foto Bukti Temuan Komponen:</span>
+                            <div className="doc-photos-grid">
+                              <div className="doc-photo-card" onClick={() => setActivePhoto(`${assetBaseUrl}${lap.foto_temuan}`)}>
+                                <img src={`${assetBaseUrl}${lap.foto_temuan}`} alt="Foto Bukti Temuan" />
+                                <span className="photo-tag tag-before">Bukti Temuan</span>
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {status === "Menunggu Validasi Temuan & Biaya" && (
+                          !showTemuanRejectForm ? (
+                            <div className="approval-actions-group" style={{ marginTop: "0.5rem" }}>
+                              <div className="form-group">
+                                <label>Catatan Persetujuan Biaya (Opsional):</label>
+                                <input
+                                  type="text"
+                                  className="form-control"
+                                  placeholder="Misal: Penggantian kapasitor & anggaran disetujui..."
+                                  value={temuanApprovalNote}
+                                  onChange={(e) => setTemuanApprovalNote(e.target.value)}
+                                />
+                              </div>
+                              <div className="btn-decision-row">
+                                <button
+                                  type="button"
+                                  className="btn-approve"
+                                  onClick={handleApproveTemuanBiaya}
+                                  disabled={submitting}
+                                >
+                                  {submitting ? "Memproses..." : "✓ Setujui Penggantian & Biaya"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-reject-rework"
+                                  onClick={() => setShowTemuanRejectForm(true)}
+                                  disabled={submitting}
+                                >
+                                  ↺ Tolak / Minta Penyesuaian
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <form onSubmit={handleRejectTemuanBiaya} className="rework-form-box" style={{ marginTop: "0.5rem" }}>
+                              <h5>Tolak / Minta Penyesuaian Temuan & Biaya</h5>
+                              <p>Catatan penyesuaian wajib diisi agar teknisi mengetahui penyesuaian yang diperlukan.</p>
+                              <textarea
+                                className="form-control"
+                                rows="3"
+                                placeholder="Tuliskan alasan penolakan atau permintaan penyesuaian biaya..."
+                                value={temuanRejectNote}
+                                onChange={(e) => setTemuanRejectNote(e.target.value)}
+                                required
+                              ></textarea>
+                              <div className="rework-btn-row">
+                                <button type="submit" className="btn-submit-rework" disabled={submitting}>
+                                  {submitting ? "Memproses..." : "Kirim Penyesuaian ke Teknisi"}
+                                </button>
+                                <button
+                                  type="button"
+                                  className="btn-cancel-rework"
+                                  onClick={() => setShowTemuanRejectForm(false)}
+                                >
+                                  Batal
+                                </button>
+                              </div>
+                            </form>
+                          )
+                        )}
+                      </div>
+                    )}
+
                     {status === "Perlu Perbaikan Ulang" && (
                       <div className="rework-alert-box">
                         <strong>⚠️ Catatan Revisi Admin:</strong>
@@ -497,10 +697,12 @@ export default function DetailLaporanModal({
                         <small>Teknisi wajib melakukan perbaikan ulang di lapangan sesuai catatan revisi.</small>
                       </div>
                     )}
-                    <div className="status-progress-notice">
-                      <span className="pulse-indicator"></span>
-                      <span>Teknisi sedang melakukan pemeriksaan & perbaikan unit di lokasi. Menunggu teknisi mengirim laporan hasil pekerjaan.</span>
-                    </div>
+                    {status !== "Menunggu Validasi Temuan & Biaya" && (
+                      <div className="status-progress-notice">
+                        <span className="pulse-indicator"></span>
+                        <span>Teknisi sedang melakukan pemeriksaan & perbaikan unit di lokasi. Menunggu teknisi mengirim laporan hasil pekerjaan.</span>
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -539,14 +741,14 @@ export default function DetailLaporanModal({
                         <span className="doc-lbl">Dokumentasi Foto Sebelum & Sesudah:</span>
                         <div className="doc-photos-grid">
                           {lap.foto_sebelum && (
-                            <div className="doc-photo-card" onClick={() => setActivePhoto(`http://127.0.0.1/MonitoringAC/${lap.foto_sebelum}`)}>
-                              <img src={`http://127.0.0.1/MonitoringAC/${lap.foto_sebelum}`} alt="Sebelum Perbaikan" />
+                            <div className="doc-photo-card" onClick={() => setActivePhoto(`${assetBaseUrl}${lap.foto_sebelum}`)}>
+                              <img src={`${assetBaseUrl}${lap.foto_sebelum}`} alt="Sebelum Perbaikan" />
                               <span className="photo-tag tag-before">Sebelum Perbaikan</span>
                             </div>
                           )}
                           {lap.foto_sesudah && (
-                            <div className="doc-photo-card" onClick={() => setActivePhoto(`http://127.0.0.1/MonitoringAC/${lap.foto_sesudah}`)}>
-                              <img src={`http://127.0.0.1/MonitoringAC/${lap.foto_sesudah}`} alt="Sesudah Perbaikan" />
+                            <div className="doc-photo-card" onClick={() => setActivePhoto(`${assetBaseUrl}${lap.foto_sesudah}`)}>
+                              <img src={`${assetBaseUrl}${lap.foto_sesudah}`} alt="Sesudah Perbaikan" />
                               <span className="photo-tag tag-after">Sesudah Perbaikan</span>
                             </div>
                           )}

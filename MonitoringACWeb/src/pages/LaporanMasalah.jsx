@@ -1,17 +1,24 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import API from "../services/api";
 import DetailLaporanModal from "../components/DetailLaporanModal";
 import ACHistoryModal from "../components/ACHistoryModal";
+import TopbarActions from "../components/TopbarActions";
 import "../styles/laporanMasalah.css";
 
-export default function LaporanMasalah() {
+export default function LaporanMasalah({ defaultFilter = "Semua" }) {
+  const { topbarSlot } = useOutletContext() || {};
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState("Semua");
+  const [statusFilter, setStatusFilter] = useState(defaultFilter);
   const [activeLaporanId, setActiveLaporanId] = useState(null);
   const [historyAC, setHistoryAC] = useState(null);
   const [feedback, setFeedback] = useState({ type: "", text: "" });
+
+  useEffect(() => {
+    setStatusFilter(defaultFilter);
+  }, [defaultFilter]);
 
   const loadData = async () => {
     try {
@@ -39,13 +46,21 @@ export default function LaporanMasalah() {
     const menunggu = data.filter((i) => i.status === "Menunggu Validasi Admin" || i.status === "Menunggu Validasi" || i.status === "Menunggu").length;
     const ditugaskan = data.filter((i) => i.status === "Ditugaskan").length;
     const pemeriksaan = data.filter((i) => i.status === "Dalam Pemeriksaan").length;
-    const perbaikan = data.filter((i) => i.status === "Dalam Perbaikan" || i.status === "Sedang Dikerjakan" || i.status === "Diproses").length;
+    const perbaikan = data.filter((i) =>
+      i.status === "Dalam Perjalanan" ||
+      i.status === "Dalam Pemeriksaan" ||
+      i.status === "Menunggu Validasi Temuan & Biaya" ||
+      i.status === "Dalam Perbaikan" ||
+      i.status === "Sedang Dikerjakan" ||
+      i.status === "Diproses"
+    ).length;
+    const validasiTemuan = data.filter((i) => i.status === "Menunggu Validasi Temuan & Biaya").length;
     const menungguValidasiHasil = data.filter((i) => i.status === "Menunggu Validasi Hasil Perbaikan").length;
     const perluRevisi = data.filter((i) => i.status === "Perlu Perbaikan Ulang").length;
     const selesai = data.filter((i) => i.status === "Selesai" || i.status === "Berhasil Diperbaiki").length;
     const ditolak = data.filter((i) => i.status === "Ditolak").length;
 
-    return { total, menunggu, ditugaskan, pemeriksaan, perbaikan, menungguValidasiHasil, perluRevisi, selesai, ditolak };
+    return { total, menunggu, ditugaskan, pemeriksaan, perbaikan, validasiTemuan, menungguValidasiHasil, perluRevisi, selesai, ditolak };
   }, [data]);
 
   const filteredData = useMemo(() => {
@@ -66,8 +81,14 @@ export default function LaporanMasalah() {
       if (statusFilter !== "Semua") {
         if (statusFilter === "Menunggu Validasi") {
           matchStatus = item.status === "Menunggu Validasi Admin" || item.status === "Menunggu Validasi" || item.status === "Menunggu";
-        } else if (statusFilter === "Dalam Perbaikan") {
-          matchStatus = item.status === "Dalam Perbaikan" || item.status === "Sedang Dikerjakan" || item.status === "Diproses";
+        } else if (statusFilter === "Dalam Perbaikan" || statusFilter === "Sedang Dikerjakan") {
+          matchStatus =
+            item.status === "Dalam Perjalanan" ||
+            item.status === "Dalam Pemeriksaan" ||
+            item.status === "Menunggu Validasi Temuan & Biaya" ||
+            item.status === "Dalam Perbaikan" ||
+            item.status === "Sedang Dikerjakan" ||
+            item.status === "Diproses";
         } else if (statusFilter === "Selesai") {
           matchStatus = item.status === "Selesai" || item.status === "Berhasil Diperbaiki";
         } else {
@@ -97,7 +118,10 @@ export default function LaporanMasalah() {
     let badgeClass = "badge-default";
     let label = status;
 
-    if (s.includes("menunggu validasi hasil")) {
+    if (s.includes("menunggu validasi temuan")) {
+      badgeClass = "badge-validation-repair";
+      label = "Validasi Temuan & Biaya";
+    } else if (s.includes("menunggu validasi hasil")) {
       badgeClass = "badge-validation-repair";
       label = "Validasi Hasil Perbaikan";
     } else if (s.includes("menunggu")) {
@@ -172,6 +196,14 @@ export default function LaporanMasalah() {
             <strong>{counts.perbaikan}</strong>
           </button>
           <button
+            className={`tab-counter ${statusFilter === "Menunggu Validasi Temuan & Biaya" ? "active" : ""}`}
+            onClick={() => setStatusFilter("Menunggu Validasi Temuan & Biaya")}
+            style={{ borderLeftColor: "#f59e0b", background: counts.validasiTemuan > 0 ? "#fffbeb" : "" }}
+          >
+            <span>Validasi Biaya</span>
+            <strong style={{ color: "#b45309" }}>{counts.validasiTemuan}</strong>
+          </button>
+          <button
             className={`tab-counter ${statusFilter === "Menunggu Validasi Hasil Perbaikan" ? "active" : ""}`}
             onClick={() => setStatusFilter("Menunggu Validasi Hasil Perbaikan")}
             style={{ borderLeftColor: "#d97706", background: counts.menungguValidasiHasil > 0 ? "#fef3c7" : "" }}
@@ -195,11 +227,7 @@ export default function LaporanMasalah() {
           </button>
         </div>
 
-        <div className="header-actions">
-          <button className="btn-secondary" onClick={loadData} disabled={loading}>
-            {loading ? "Memuat..." : "Perbarui Data"}
-          </button>
-        </div>
+        <TopbarActions topbarSlot={topbarSlot} onRefresh={loadData} loading={loading} />
       </div>
 
       {/* TOOLBAR */}

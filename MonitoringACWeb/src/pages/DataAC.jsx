@@ -1,14 +1,16 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import API from "../services/api";
 import QRCodeModal from "../components/QRCodeModal";
 import ACHistoryModal from "../components/ACHistoryModal";
+import TopbarActions from "../components/TopbarActions";
 import "../styles/dataAC.css";
 
 const STATUS_OPTIONS = ["Beroperasi", "Service", "Rusak", "Perlu Service"];
 
 export default function DataAC() {
   const navigate = useNavigate();
+  const { topbarSlot } = useOutletContext() || {};
   const [data, setData] = useState([]);
   const [search, setSearch] = useState("");
   const [filterGedung, setFilterGedung] = useState("Semua");
@@ -18,6 +20,18 @@ export default function DataAC() {
 
   // Modals state
   const [detailItem, setDetailItem] = useState(null);
+
+  let currentUser = null;
+  try {
+    currentUser = JSON.parse(
+      sessionStorage.getItem("admin_user") ||
+        localStorage.getItem("admin_user") ||
+        "{}"
+    );
+  } catch {
+    currentUser = {};
+  }
+  const callerRole = currentUser?.role || "administrator";
   const [editItem, setEditItem] = useState(null);
   const [deleteItem, setDeleteItem] = useState(null);
   const [qrItem, setQrItem] = useState(null);
@@ -105,6 +119,7 @@ export default function DataAC() {
         id: Number(item.id),
         aksi: "update_status",
         status: newStatus,
+        role: callerRole,
       });
 
       if (response.data?.success) {
@@ -159,6 +174,7 @@ export default function DataAC() {
         kapasitas: editItem.kapasitas,
         status: editItem.status,
         interval_service: Number(editItem.interval_service) || 90,
+        role: callerRole,
       });
 
       if (response.data?.success) {
@@ -190,7 +206,10 @@ export default function DataAC() {
 
     try {
       setSubmitting(true);
-      const response = await API.post("delete_ac.php", { id: deleteItem.id });
+      const response = await API.post("delete_ac.php", {
+        id: deleteItem.id,
+        role: callerRole,
+      });
       if (response.data?.success) {
         setFeedback({
           type: "success",
@@ -276,9 +295,7 @@ export default function DataAC() {
         </div>
 
         <div className="header-actions">
-          <button className="btn-secondary" onClick={loadData} disabled={loading}>
-            {loading ? "Memuat..." : "Perbarui Data"}
-          </button>
+          <TopbarActions topbarSlot={topbarSlot} onRefresh={loadData} loading={loading} />
           <button className="btn-primary" onClick={() => navigate("/tambah-ac")}>
             Tambah Unit Baru
           </button>

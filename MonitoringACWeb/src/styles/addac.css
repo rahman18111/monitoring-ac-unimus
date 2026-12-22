@@ -39,7 +39,7 @@
   background: var(--primary);
   color: #FFFFFF;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -150,7 +150,7 @@
 
 .preview-sticky h3 {
   font-size: 15px;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-main);
 }
 

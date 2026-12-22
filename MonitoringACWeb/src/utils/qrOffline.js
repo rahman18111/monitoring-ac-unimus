@@ -71,11 +71,11 @@ function rsEncode(msg, nsym) {
 // Version capacities (Version 1 to 5, Byte mode, Medium ECC)
 const VERSION_INFO = [
   null,
-  { size: 21, dataCodewords: 16, ecCodewords: 10, totalBytes: 14 },
-  { size: 25, dataCodewords: 28, ecCodewords: 16, totalBytes: 26 },
-  { size: 29, dataCodewords: 44, ecCodewords: 26, totalBytes: 42 },
-  { size: 33, dataCodewords: 64, ecCodewords: 36, totalBytes: 62 },
-  { size: 37, dataCodewords: 86, ecCodewords: 48, totalBytes: 84 },
+  { size: 21, dataCodewords: 16, ecCodewords: 10, totalBytes: 14, align: [] },
+  { size: 25, dataCodewords: 28, ecCodewords: 16, totalBytes: 26, align: [6, 18] },
+  { size: 29, dataCodewords: 44, ecCodewords: 26, totalBytes: 42, align: [6, 22] },
+  { size: 33, dataCodewords: 64, ecCodewords: 36, totalBytes: 62, align: [6, 26] },
+  { size: 37, dataCodewords: 86, ecCodewords: 48, totalBytes: 84, align: [6, 30] },
 ];
 
 export function generateQRCodeMatrix(text) {
@@ -116,6 +116,32 @@ export function generateQRCodeMatrix(text) {
   addFinder(0, 0);
   addFinder(0, size - 7);
   addFinder(size - 7, 0);
+
+  // Alignment Patterns (wajib untuk Version 2..5 agar kamera dapat memindai)
+  if (info.align.length > 0) {
+    const coords = info.align;
+    for (const rCenter of coords) {
+      for (const cCenter of coords) {
+        const overlapsFinder =
+          (rCenter <= 8 && cCenter <= 8) ||
+          (rCenter <= 8 && cCenter >= size - 8) ||
+          (rCenter >= size - 8 && cCenter <= 8);
+        if (overlapsFinder) continue;
+        for (let dr = -2; dr <= 2; dr++) {
+          for (let dc = -2; dc <= 2; dc++) {
+            const rr = rCenter + dr;
+            const cc = cCenter + dc;
+            reserved[rr][cc] = true;
+            if (Math.abs(dr) === 2 || Math.abs(dc) === 2 || (dr === 0 && dc === 0)) {
+              matrix[rr][cc] = 1;
+            } else {
+              matrix[rr][cc] = 0;
+            }
+          }
+        }
+      }
+    }
+  }
 
   // Timing patterns
   for (let i = 8; i < size - 8; i++) {

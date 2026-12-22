@@ -1,12 +1,19 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { useOutletContext } from "react-router-dom";
 import API from "../services/api";
+import TopbarActions from "../components/TopbarActions";
 import "../styles/manajemenUser.css";
 
-export default function ManajemenUser() {
+export default function ManajemenUser({ defaultRole = "semua" }) {
+  const { topbarSlot } = useOutletContext() || {};
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("semua");
+  const [roleFilter, setRoleFilter] = useState(defaultRole);
+
+  useEffect(() => {
+    setRoleFilter(defaultRole);
+  }, [defaultRole]);
 
   // Modals
   const [addModal, setAddModal] = useState(false);
@@ -215,9 +222,7 @@ export default function ManajemenUser() {
         </div>
 
         <div className="header-actions">
-          <button className="btn-secondary" onClick={loadUsers} disabled={loading}>
-            {loading ? "Memuat..." : "Perbarui"}
-          </button>
+          <TopbarActions topbarSlot={topbarSlot} onRefresh={loadUsers} loading={loading} />
           <button className="btn-primary" onClick={() => setAddModal(true)}>
             Tambah Pengguna Baru
           </button>

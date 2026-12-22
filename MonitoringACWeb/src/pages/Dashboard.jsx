@@ -1,26 +1,42 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useOutletContext } from "react-router-dom";
 import API from "../services/api";
+import DetailLaporanModal from "../components/DetailLaporanModal";
+import ACHistoryModal from "../components/ACHistoryModal";
+import TopbarActions from "../components/TopbarActions";
 import "../styles/dashboard.css";
 
 export default function Dashboard() {
   const navigate = useNavigate();
+  const { topbarSlot } = useOutletContext() || {};
   const [dataAC, setDataAC] = useState([]);
+  const [reports, setReports] = useState([]);
   const [loading, setLoading] = useState(true);
   const [selectedGedung, setSelectedGedung] = useState("Semua");
+  const [activeLaporanId, setActiveLaporanId] = useState(null);
+  const [historyAC, setHistoryAC] = useState(null);
 
   const loadData = async () => {
     try {
       setLoading(true);
-      const response = await API.get("get_ac.php");
-      if (response?.data?.success) {
-        setDataAC(Array.isArray(response.data.data) ? response.data.data : []);
+      const [acRes, repRes] = await Promise.all([
+        API.get("get_ac.php"),
+        API.get("get_laporan_masalah.php"),
+      ]);
+      if (acRes?.data?.success) {
+        setDataAC(Array.isArray(acRes.data.data) ? acRes.data.data : []);
       } else {
         setDataAC([]);
+      }
+      if (repRes?.data?.success) {
+        setReports(Array.isArray(repRes.data.data) ? repRes.data.data : []);
+      } else {
+        setReports([]);
       }
     } catch (error) {
       console.error("DASHBOARD LOAD ERROR:", error);
       setDataAC([]);
+      setReports([]);
     } finally {
       setLoading(false);
     }
@@ -38,7 +54,6 @@ export default function Dashboard() {
     return "Beroperasi";
   };
 
-  // Filter Data berdasarkan Gedung jika dipilih
   const filteredData = useMemo(() => {
     if (selectedGedung === "Semua") return dataAC;
     return dataAC.filter(
@@ -46,18 +61,33 @@ export default function Dashboard() {
     );
   }, [dataAC, selectedGedung]);
 
-  // Statistik Ringkasan
   const summary = useMemo(() => {
     const total = filteredData.length;
     const beroperasi = filteredData.filter((i) => normalizeStatus(i.status) === "Beroperasi").length;
     const perluService = filteredData.filter((i) => normalizeStatus(i.status) === "Perlu Service").length;
     const sedangService = filteredData.filter((i) => normalizeStatus(i.status) === "Service").length;
     const rusak = filteredData.filter((i) => normalizeStatus(i.status) === "Rusak").length;
-
     return { total, beroperasi, perluService, sedangService, rusak };
   }, [filteredData]);
 
-  // Daftar Gedung Unik
+  // Statistik Laporan Kerusakan untuk Dashboard Admin
+  const reportSummary = useMemo(() => {
+    const masuk = reports.filter((r) =>
+      ["Menunggu Validasi Admin", "Menunggu Validasi", "Menunggu"].includes(r.status)
+    ).length;
+    const validasiHasil = reports.filter(
+      (r) => r.status === "Menunggu Validasi Hasil Perbaikan"
+    ).length;
+    const temuanBiaya = reports.filter(
+      (r) => r.status === "Menunggu Validasi Temuan & Biaya"
+    ).length;
+    const diproses = reports.filter((r) =>
+      ["Ditugaskan", "Dalam Perjalanan", "Dalam Pemeriksaan", "Menunggu Validasi Temuan & Biaya", "Dalam Perbaikan", "Perlu Perbaikan Ulang", "Menunggu Validasi Hasil Perbaikan"].includes(r.status)
+    ).length;
+    const selesai = reports.filter((r) => r.status === "Selesai").length;
+    return { total: reports.length, masuk, diproses, validasiHasil, temuanBiaya, selesai };
+  }, [reports]);
+
   const gedungList = useMemo(() => {
     const set = new Set();
     dataAC.forEach((item) => {
@@ -68,7 +98,6 @@ export default function Dashboard() {
     return ["Semua", ...Array.from(set)];
   }, [dataAC]);
 
-  // Distribusi per Gedung
   const gedungDistribution = useMemo(() => {
     const map = {};
     dataAC.forEach((item) => {
@@ -86,29 +115,9 @@ export default function Dashboard() {
     return Object.values(map);
   }, [dataAC]);
 
-  // Unit yang Membutuhkan Perhatian (Perlu Service & Rusak)
-  const urgentUnits = useMemo(() => {
-    return dataAC.filter((i) => {
-      const st = normalizeStatus(i.status);
-      return st === "Perlu Service" || st === "Rusak";
-    });
-  }, [dataAC]);
-
-  // Aktivitas Terbaru
-  const activities = useMemo(() => {
-    return [...dataAC]
-      .sort(
-        (a, b) =>
-          new Date(String(b.terakhir_update || "").replace(" ", "T")) -
-          new Date(String(a.terakhir_update || "").replace(" ", "T"))
-      )
-      .slice(0, 6);
-  }, [dataAC]);
-
-  const percentage = (val) => {
-    if (!summary.total) return 0;
-    return Math.round((val / summary.total) * 100);
-  };
+  const priorityReports = useMemo(() => {
+    return reports.slice(0, 6);
+  }, [reports]);
 
   const formatDate = (value) => {
     if (!value) return "-";
@@ -117,7 +126,6 @@ export default function Dashboard() {
     return date.toLocaleString("id-ID", {
       day: "2-digit",
       month: "short",
-      year: "numeric",
       hour: "2-digit",
       minute: "2-digit",
     });
@@ -125,136 +133,197 @@ export default function Dashboard() {
 
   return (
     <div className="dashboard-page">
-      {/* TOOLBAR ATAS SEJAJAR: JUDUL BAGIAN & FILTER + REFRESH */}
-      <div className="page-action-bar">
-        <div className="section-title-tag">
-          <strong>Ringkasan Kondisi & Pemeliharaan Seluruh Unit AC</strong>
+      <TopbarActions topbarSlot={topbarSlot} onRefresh={loadData} loading={loading}>
+        <div className="gedung-filter topbar-gedung-filter">
+          <span>Gedung:</span>
+          <select
+            value={selectedGedung}
+            onChange={(e) => setSelectedGedung(e.target.value)}
+            className="select-gedung"
+          >
+            {gedungList.map((g) => (
+              <option key={g} value={g}>
+                {g === "Semua" ? "Semua Gedung" : `Gedung ${g}`}
+              </option>
+            ))}
+          </select>
         </div>
+      </TopbarActions>
 
-        <div className="header-actions">
-          {/* FILTER GEDUNG */}
-          <div className="gedung-filter">
-            <span>Gedung:</span>
-            <select
-              value={selectedGedung}
-              onChange={(e) => setSelectedGedung(e.target.value)}
-              className="select-gedung"
-            >
-              {gedungList.map((g) => (
-                <option key={g} value={g}>
-                  {g === "Semua" ? "Semua Gedung" : `Gedung ${g}`}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <button className="page-refresh" onClick={loadData} disabled={loading}>
-            {loading ? "Memuat..." : "Perbarui Data"}
-          </button>
-        </div>
-      </div>
-
-      {/* URGENT ALERT BANNER */}
-      {urgentUnits.length > 0 && (
+      {/* ALERT VALIDASI ADMIN (LAPORAN MASUK / TEMUAN BIAYA / VALIDASI HASIL) */}
+      {(reportSummary.masuk > 0 || reportSummary.temuanBiaya > 0 || reportSummary.validasiHasil > 0) && (
         <div className="urgent-banner">
           <div className="urgent-banner-left">
             <div>
-              <strong>Peringatan Pemeliharaan ({urgentUnits.length} Unit Perlu Tindakan)</strong>
-              <p>Terdapat {urgentUnits.length} unit AC dengan status Perlu Service atau Rusak yang perlu ditangani teknisi.</p>
+              <strong>
+                {reportSummary.masuk > 0
+                  ? `${reportSummary.masuk} Laporan Baru Menunggu Validasi`
+                  : reportSummary.temuanBiaya > 0
+                  ? `${reportSummary.temuanBiaya} Pengajuan Temuan & Biaya Komponen Menunggu Persetujuan`
+                  : `${reportSummary.validasiHasil} Hasil Perbaikan Menunggu Validasi`}
+              </strong>
+              <p>
+                {reportSummary.masuk > 0
+                  ? "Periksa laporan kerusakan mahasiswa dan tugaskan teknisi."
+                  : reportSummary.temuanBiaya > 0
+                  ? "Periksa rincian komponen pengganti & estimasi biaya dari teknisi."
+                  : "Periksa hasil perbaikan teknisi sebelum AC berstatus Beroperasi."}
+              </p>
             </div>
           </div>
-          <button className="btn-urgent" onClick={() => navigate("/service")}>
-            Buka Halaman Service
+          <button
+            className="btn-urgent"
+            onClick={() =>
+              navigate(
+                reportSummary.masuk > 0
+                  ? "/laporan-kerusakan"
+                  : reportSummary.temuanBiaya > 0
+                  ? "/penugasan"
+                  : "/validasi-perbaikan"
+              )
+            }
+          >
+            {reportSummary.masuk > 0
+              ? "Validasi Laporan"
+              : reportSummary.temuanBiaya > 0
+              ? "Validasi Biaya"
+              : "Validasi Hasil"}
           </button>
         </div>
       )}
 
-      {/* 5 STATISTIC CARDS */}
+      {/* 4 STATISTIC CARDS UTAMA SESUAI KETENTUAN */}
       <div className="summary-grid">
-        {/* TOTAL */}
         <div className="summary-card total-card" onClick={() => navigate("/data-ac")}>
           <div className="summary-card-top">
-            <span className="summary-badge">Total</span>
+            <span className="summary-badge">{summary.beroperasi} Beroperasi</span>
           </div>
-          <small>TOTAL UNIT</small>
+          <small>JUMLAH AC</small>
           <strong>{summary.total}</strong>
-          <p>{selectedGedung !== "Semua" ? `Gedung ${selectedGedung}` : "Seluruh unit terdaftar"}</p>
+          <p>{selectedGedung !== "Semua" ? `Gedung ${selectedGedung}` : "Total unit terdaftar"}</p>
         </div>
 
-        {/* BEROPERASI */}
-        <div className="summary-card" onClick={() => navigate("/data-ac")}>
+        <div className="summary-card" onClick={() => navigate("/laporan-kerusakan")}>
           <div className="summary-card-top">
-            <span className="summary-badge green-badge">{percentage(summary.beroperasi)}%</span>
+            <span className="summary-badge yellow-badge">Masuk</span>
           </div>
-          <small>BEROPERASI NORMAL</small>
-          <strong className="text-green">{summary.beroperasi}</strong>
-          <p>Kondisi prima dan dingin</p>
+          <small>LAPORAN MASUK</small>
+          <strong className="text-yellow">{reportSummary.masuk}</strong>
+          <p>Menunggu validasi Admin</p>
         </div>
 
-        {/* PERLU SERVICE */}
-        <div className="summary-card" onClick={() => navigate("/service")}>
+        <div className="summary-card" onClick={() => navigate("/penugasan")}>
           <div className="summary-card-top">
-            <span className="summary-badge yellow-badge">{percentage(summary.perluService)}%</span>
+            <span className="summary-badge orange-badge">Aktif</span>
           </div>
-          <small>PERLU SERVICE</small>
-          <strong className="text-yellow">{summary.perluService}</strong>
-          <p>Jatuh tempo jadwal berkala</p>
+          <small>LAPORAN DIPROSES</small>
+          <strong className="text-orange">{reportSummary.diproses}</strong>
+          <p>
+            {reportSummary.validasiHasil > 0
+              ? `${reportSummary.validasiHasil} menunggu validasi hasil`
+              : "Dalam penanganan teknisi"}
+          </p>
         </div>
 
-        {/* SEDANG SERVICE */}
-        <div className="summary-card" onClick={() => navigate("/service")}>
+        <div className="summary-card" onClick={() => navigate("/riwayat-perbaikan")}>
           <div className="summary-card-top">
-            <span className="summary-badge orange-badge">{percentage(summary.sedangService)}%</span>
+            <span className="summary-badge green-badge">Selesai</span>
           </div>
-          <small>SEDANG SERVICE</small>
-          <strong className="text-orange">{summary.sedangService}</strong>
-          <p>Dalam proses pengerjaan</p>
-        </div>
-
-        {/* RUSAK */}
-        <div className="summary-card" onClick={() => navigate("/service")}>
-          <div className="summary-card-top">
-            <span className="summary-badge red-badge">{percentage(summary.rusak)}%</span>
-          </div>
-          <small>RUSAK</small>
-          <strong className="text-red">{summary.rusak}</strong>
-          <p>Membutuhkan perbaikan teknisi</p>
+          <small>LAPORAN SELESAI</small>
+          <strong className="text-green">{reportSummary.selesai}</strong>
+          <p>Telah divalidasi & beroperasi</p>
         </div>
       </div>
 
-      {/* QUICK ACTIONS BAR */}
+      {/* MENU CEPAT RINGKAS */}
       <div className="quick-actions-bar">
-        <h3>Menu Cepat:</h3>
+        <h3>Aksi Cepat:</h3>
         <div className="quick-buttons">
           <button className="btn-quick" onClick={() => navigate("/tambah-ac")}>
-            Tambah Unit Baru
+            Tambah Unit AC
           </button>
-          <button className="btn-quick" onClick={() => navigate("/data-ac")}>
-            Data Seluruh AC
+          <button className="btn-quick" onClick={() => navigate("/laporan-kerusakan")}>
+            Laporan Kerusakan
           </button>
-          <button className="btn-quick" onClick={() => navigate("/service")}>
-            Jadwal Service
+          <button className="btn-quick" onClick={() => navigate("/penugasan")}>
+            Penugasan Teknisi
           </button>
-          <button className="btn-quick" onClick={() => navigate("/laporan")}>
-            Cetak Laporan
+          <button className="btn-quick" onClick={() => navigate("/validasi-perbaikan")}>
+            Validasi Perbaikan
           </button>
-          <button className="btn-quick" onClick={() => navigate("/panduan")}>
-            Panduan Sistem
+          <button className="btn-quick" onClick={() => navigate("/laporan-bulanan")}>
+            Laporan Bulanan
           </button>
         </div>
       </div>
 
-      {/* 2-COLUMN LAYOUT: GEDUNG BREAKDOWN & RECENT ACTIVITY */}
+      {/* 2-COLUMN LAYOUT: LAPORAN TERBARU & SEBARAN GEDUNG */}
       <div className="dashboard-columns">
-        {/* DISTRIBUSI PER GEDUNG */}
+        {/* PANEL 1: LAPORAN KERUSAKAN TERBARU */}
+        <div className="dashboard-panel">
+          <div className="panel-header">
+            <div>
+              <h2>Laporan Kerusakan Terbaru</h2>
+              <p>Klik laporan untuk validasi atau tugaskan teknisi</p>
+            </div>
+            <button className="btn-link" onClick={() => navigate("/laporan-kerusakan")}>
+              Lihat Semua
+            </button>
+          </div>
+
+          {loading ? (
+            <div className="dashboard-empty">Mengambil data...</div>
+          ) : priorityReports.length === 0 ? (
+            <div className="dashboard-empty">Belum ada laporan kerusakan masuk.</div>
+          ) : (
+            <div className="activity-list">
+              {priorityReports.map((item) => {
+                const st = String(item.status || "");
+                const badgeClass =
+                  st === "Selesai"
+                    ? "badge-green"
+                    : st === "Ditolak" || st === "Perlu Perbaikan Ulang"
+                    ? "badge-red"
+                    : st.includes("Menunggu")
+                    ? "badge-yellow"
+                    : "badge-orange";
+
+                return (
+                  <div
+                    className="activity-item"
+                    key={item.id}
+                    style={{ cursor: "pointer" }}
+                    onClick={() => setActiveLaporanId(item.id)}
+                  >
+                    <div className="activity-info">
+                      <strong>
+                        {item.kode_ac || "Unit AC"} • {item.jenis_masalah}
+                      </strong>
+                      <span>
+                        Gedung {item.gedung} R. {item.ruangan} • Pelapor: {item.nama_pelapor || "Mahasiswa"}
+                      </span>
+                    </div>
+
+                    <div className="activity-status">
+                      <span className={`status-badge-mini ${badgeClass}`}>{st}</span>
+                      <time>{formatDate(item.tanggal_lapor)}</time>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+
+        {/* PANEL 2: DISTRIBUSI PER GEDUNG */}
         <div className="dashboard-panel">
           <div className="panel-header">
             <div>
               <h2>Sebaran Unit per Gedung</h2>
-              <p>Distribusi AC di berbagai gedung kampus</p>
+              <p>Ringkasan kondisi unit AC di setiap gedung</p>
             </div>
             <button className="btn-link" onClick={() => navigate("/data-ac")}>
-              Lihat Semua
+              Kelola AC
             </button>
           </div>
 
@@ -279,24 +348,17 @@ export default function Dashboard() {
                       />
                     </div>
                   </div>
-                  {item.perluService > 0 && (
+                  {(item.perluService > 0 || item.service > 0) && (
                     <div className="mini-bar">
-                      <span className="mini-label yellow-text">Perlu Service: {item.perluService}</span>
-                      <div className="bar-track">
-                        <div
-                          className="bar-fill yellow-fill"
-                          style={{ width: `${(item.perluService / item.total) * 100}%` }}
-                        />
-                      </div>
-                    </div>
-                  )}
-                  {item.service > 0 && (
-                    <div className="mini-bar">
-                      <span className="mini-label orange-text">Service: {item.service}</span>
+                      <span className="mini-label orange-text">
+                        Service: {item.perluService + item.service}
+                      </span>
                       <div className="bar-track">
                         <div
                           className="bar-fill orange-fill"
-                          style={{ width: `${(item.service / item.total) * 100}%` }}
+                          style={{
+                            width: `${((item.perluService + item.service) / (item.total || 1)) * 100}%`,
+                          }}
                         />
                       </div>
                     </div>
@@ -307,7 +369,7 @@ export default function Dashboard() {
                       <div className="bar-track">
                         <div
                           className="bar-fill red-fill"
-                          style={{ width: `${(item.rusak / item.total) * 100}%` }}
+                          style={{ width: `${(item.rusak / (item.total || 1)) * 100}%` }}
                         />
                       </div>
                     </div>
@@ -317,53 +379,18 @@ export default function Dashboard() {
             ))}
           </div>
         </div>
-
-        {/* AKTIVITAS TERBARU */}
-        <div className="dashboard-panel">
-          <div className="panel-header">
-            <div>
-              <h2>Aktivitas & Unit Terakhir</h2>
-              <p>Riwayat pembaruan status unit AC</p>
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="dashboard-empty">Mengambil data...</div>
-          ) : activities.length === 0 ? (
-            <div className="dashboard-empty">Belum ada aktivitas monitoring.</div>
-          ) : (
-            <div className="activity-list">
-              {activities.map((item) => {
-                const status = normalizeStatus(item.status);
-                const badgeClass =
-                  status === "Beroperasi"
-                    ? "badge-green"
-                    : status === "Perlu Service"
-                    ? "badge-yellow"
-                    : status === "Service"
-                    ? "badge-orange"
-                    : "badge-red";
-
-                return (
-                  <div className="activity-item" key={item.id}>
-                    <div className="activity-info">
-                      <strong>{item.kode_ac || item.kode || "Unit AC"}</strong>
-                      <span>
-                        Gedung {item.gedung} • Lt. {item.lantai} • Ruang {item.ruangan} ({item.merk} {item.kapasitas} PK)
-                      </span>
-                    </div>
-
-                    <div className="activity-status">
-                      <span className={`status-badge-mini ${badgeClass}`}>{status}</span>
-                      <time>{formatDate(item.terakhir_update)}</time>
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
       </div>
+
+      {activeLaporanId && (
+        <DetailLaporanModal
+          laporanId={activeLaporanId}
+          onClose={() => setActiveLaporanId(null)}
+          onUpdated={loadData}
+          onOpenACHistory={(ac) => setHistoryAC(ac)}
+        />
+      )}
+
+      {historyAC && <ACHistoryModal ac={historyAC} onClose={() => setHistoryAC(null)} />}
     </div>
   );
 }

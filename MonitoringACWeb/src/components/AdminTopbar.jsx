@@ -15,7 +15,7 @@ export default function AdminTopbar({ user }) {
         setNotifications(res.data.data?.notifications || []);
         setUnreadCount(res.data.data?.unread_count || 0);
       }
-    } catch (err) {
+    } catch {
       // Silently ignore if network fails
     }
   };

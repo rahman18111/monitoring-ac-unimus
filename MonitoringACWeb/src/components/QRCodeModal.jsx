@@ -23,11 +23,11 @@ export default function QRCodeModal({ ac, onClose }) {
   const handleDownloadPNG = () => {
     if (!matrix || matrix.length === 0) return;
     const canvas = document.createElement("canvas");
-    const moduleSize = 10;
-    const margin = 40;
+    const moduleSize = 18;
+    const margin = 48;
     const size = matrix.length * moduleSize + margin * 2;
     canvas.width = size;
-    canvas.height = size + 80;
+    canvas.height = size + 90;
 
     const ctx = canvas.getContext("2d");
     ctx.fillStyle = "#ffffff";
@@ -98,11 +98,11 @@ export default function QRCodeModal({ ac, onClose }) {
 
             <div className="qr-matrix-box">
               <svg
-                viewBox={`0 0 ${size} ${size}`}
+                viewBox={`-1 -1 ${size + 2} ${size + 2}`}
                 className="qr-svg-view"
                 shapeRendering="crispEdges"
               >
-                <rect width={size} height={size} fill="#ffffff" />
+                <rect x="-1" y="-1" width={size + 2} height={size + 2} fill="#ffffff" />
                 {matrix.map((row, r) =>
                   row.map((cell, c) =>
                     cell === 1 ? (
@@ -114,8 +114,11 @@ export default function QRCodeModal({ ac, onClose }) {
             </div>
 
             <div className="qr-card-info">
-              <div className="qr-badge-code">{ac.kode_ac}</div>
               <div className="qr-meta-grid">
+                <div className="qr-meta-code-row">
+                  <span className="lbl">Kode Unit AC:</span>
+                  <strong className="qr-code-value">{ac.kode_ac}</strong>
+                </div>
                 <div>
                   <span className="lbl">Gedung:</span>
                   <strong>{ac.gedung}</strong>
