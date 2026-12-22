@@ -34,7 +34,7 @@ if ($laporanId <= 0) {
 // 1. Ambil data laporan
 $stmtLap = mysqli_prepare(
     $conn,
-    "SELECT l.*, a.kode_ac, a.gedung, a.ruangan, a.status AS ac_status, u_pel.nama AS pelapor_nama 
+    "SELECT l.*, a.kode_ac, a.qr_code, a.gedung, a.ruangan, a.status AS ac_status, u_pel.nama AS pelapor_nama 
      FROM laporan_masalah l 
      JOIN ac a ON l.ac_id = a.id 
      JOIN users u_pel ON l.user_id = u_pel.id 
@@ -117,12 +117,16 @@ if ($aksi === "verifikasi_qr") {
     $acIdStr = (string)$laporan["ac_id"];
     $inputQR = trim(strtoupper($scannedQR));
 
-    // Cocokkan dengan kode_ac, qr_code, atau format JSON/URL
-    $isMatch = ($inputQR === $acKode) || 
-               ($inputQR === $acQR) || 
-               ($inputQR === $acIdStr) || 
-               str_contains($inputQR, $acKode) || 
-               (str_contains($inputQR, "id") && str_contains($inputQR, $acIdStr));
+    $parsedJson = json_decode($scannedQR, true);
+    $jsonCode = is_array($parsedJson)
+        ? trim(strtoupper((string)($parsedJson["qr_code"] ?? $parsedJson["kode_ac"] ?? $parsedJson["kode"] ?? "")))
+        : "";
+    $jsonId = is_array($parsedJson) && isset($parsedJson["id"]) ? (string)$parsedJson["id"] : "";
+
+    // Cocokkan dengan kode_ac, qr_code, atau payload JSON/URL
+    $isMatch = ($acKode !== "" && ($inputQR === $acKode || $jsonCode === $acKode || str_contains($inputQR, $acKode))) ||
+               ($acQR !== "" && ($inputQR === $acQR || $jsonCode === $acQR || str_contains($inputQR, $acQR))) ||
+               ($inputQR === $acIdStr || $jsonId === $acIdStr);
 
     if (!$isMatch) {
         // Catat ke Timeline bahwa verifikasi QR gagal (keamanan)
@@ -153,11 +157,46 @@ if ($aksi === "verifikasi_qr") {
 }
 
 // ========================================================
-// AKSI A1: MULAI PEMERIKSAAN
+// AKSI A0: MENUJU LOKASI (DALAM PERJALANAN)
+// ========================================================
+if ($aksi === "dalam_perjalanan") {
+    $statusSebelum = $laporan["status"];
+    $statusSesudah = "Dalam Perjalanan";
+
+    mysqli_begin_transaction($conn);
+    try {
+        $stmtUpd = mysqli_prepare($conn, "UPDATE laporan_masalah SET status = ?, updated_at = NOW() WHERE id = ?");
+        mysqli_stmt_bind_param($stmtUpd, "si", $statusSesudah, $laporanId);
+        mysqli_stmt_execute($stmtUpd);
+        mysqli_stmt_close($stmtUpd);
+
+        $acId = (int)$laporan["ac_id"];
+        $pesanLog = "Teknisi {$namaTeknisi} sedang dalam perjalanan menuju lokasi unit AC {$laporan['kode_ac']} ({$laporan['gedung']} - {$laporan['ruangan']}).";
+        addLaporanLog($conn, $laporanId, $teknisiId, "petugas", $namaTeknisi, "Dalam Perjalanan", $pesanLog, $statusSebelum, $statusSesudah);
+
+        $notifPelapor = "Teknisi sedang menuju lokasi untuk menangani laporan [{$laporan['nomor_tiket']}] unit AC {$laporan['kode_ac']}.";
+        createNotification($conn, (int)$laporan["user_id"], "Teknisi Menuju Lokasi", $notifPelapor, "info", $laporanId, $acId);
+
+        mysqli_commit($conn);
+
+        sendResponse(true, "Status diperbarui menjadi Dalam Perjalanan!", [
+            "laporan_id" => $laporanId,
+            "status"     => $statusSesudah
+        ]);
+    } catch (Exception $e) {
+        mysqli_rollback($conn);
+        sendResponse(false, "Gagal memperbarui status perjalanan: " . $e->getMessage(), null, 500);
+    }
+}
+
+// ========================================================
+// AKSI A1: MULAI PEMERIKSAAN (CATAT KONDISI SEBELUM PERBAIKAN)
 // ========================================================
 if ($aksi === "mulai_pemeriksaan" || $aksi === "mulai") {
     $statusSebelum = $laporan["status"];
     $statusSesudah = "Dalam Pemeriksaan";
+    $catatanPeriksa = trim((string)($data["catatan_pemeriksaan"] ?? ""));
+    $fotoSebelum = simpanFotoPengerjaan("foto_sebelum", $uploadDir, $data) ?: $laporan["foto_sebelum"];
 
     mysqli_begin_transaction($conn);
     try {
@@ -165,15 +204,17 @@ if ($aksi === "mulai_pemeriksaan" || $aksi === "mulai") {
             $conn,
             "UPDATE laporan_masalah 
              SET status = ?, 
+                 catatan_pemeriksaan = IF(? != '', ?, catatan_pemeriksaan),
+                 foto_sebelum = COALESCE(?, foto_sebelum),
                  tanggal_mulai_pemeriksaan = NOW(), 
                  updated_at = NOW() 
              WHERE id = ?"
         );
-        mysqli_stmt_bind_param($stmtUpd, "si", $statusSesudah, $laporanId);
+        mysqli_stmt_bind_param($stmtUpd, "ssssi", $statusSesudah, $catatanPeriksa, $catatanPeriksa, $fotoSebelum, $laporanId);
         mysqli_stmt_execute($stmtUpd);
         mysqli_stmt_close($stmtUpd);
 
-        // Update status AC menjadi 'Dalam Perbaikan'
+        // Update status AC menjadi 'Service'
         $stmtAc = mysqli_prepare($conn, "UPDATE ac SET status = 'Service', tanggal_mulai_service = CURDATE(), terakhir_update = NOW() WHERE id = ?");
         $acId = (int)$laporan["ac_id"];
         mysqli_stmt_bind_param($stmtAc, "i", $acId);
@@ -181,12 +222,14 @@ if ($aksi === "mulai_pemeriksaan" || $aksi === "mulai") {
         mysqli_stmt_close($stmtAc);
 
         // Catat log komunikasi
-        $pesanLog = "Teknisi {$namaTeknisi} telah memindai QR Code dan memulai proses PEMERIKSAAN teknis pada unit AC {$laporan['kode_ac']} di {$laporan['gedung']} ruang {$laporan['ruangan']}.";
-        addLaporanLog($conn, $laporanId, $teknisiId, "petugas", $namaTeknisi, "Mulai Pemeriksaan", $pesanLog, $statusSebelum, $statusSesudah);
+        $pesanLog = "Teknisi {$namaTeknisi} memindai QR Code dan mencatat kondisi kerusakan sebelum perbaikan pada unit AC {$laporan['kode_ac']} ({$laporan['gedung']} - {$laporan['ruangan']}).";
+        if ($catatanPeriksa !== "") {
+            $pesanLog .= "\nKondisi Awal: \"{$catatanPeriksa}\"";
+        }
+        addLaporanLog($conn, $laporanId, $teknisiId, "petugas", $namaTeknisi, "Pemeriksaan & Kondisi Awal", $pesanLog, $statusSebelum, $statusSesudah, $fotoSebelum);
 
-        // Notifikasi pelapor
-        $notifPelapor = "Teknisi {$namaTeknisi} telah tiba di lokasi dan memulai pemeriksaan unit AC {$laporan['kode_ac']}.";
-        createNotification($conn, (int)$laporan["user_id"], "Pemeriksaan AC Dimulai", $notifPelapor, "info", $laporanId, $acId);
+        $notifPelapor = "Unit AC {$laporan['kode_ac']} pada laporan [{$laporan['nomor_tiket']}] sedang diperiksa oleh teknisi.";
+        createNotification($conn, (int)$laporan["user_id"], "AC Sedang Diperiksa", $notifPelapor, "info", $laporanId, $acId);
 
         mysqli_commit($conn);
 
@@ -197,6 +240,113 @@ if ($aksi === "mulai_pemeriksaan" || $aksi === "mulai") {
     } catch (Exception $e) {
         mysqli_rollback($conn);
         sendResponse(false, "Gagal memulai pemeriksaan: " . $e->getMessage(), null, 500);
+    }
+}
+
+// ========================================================
+// AKSI A1B: AJUKAN TEMUAN KERUSAKAN & ESTIMASI BIAYA KOMPONEN
+// ========================================================
+if ($aksi === "ajukan_temuan_biaya") {
+    $temuanKomponen = trim((string)($data["temuan_komponen"] ?? $data["komponen_diganti"] ?? ""));
+    $temuanAlasan   = trim((string)($data["temuan_alasan"] ?? $data["catatan_pemeriksaan"] ?? ""));
+    $rawBiaya       = preg_replace('/[^\d.]/', '', (string)($data["estimasi_biaya"] ?? "0"));
+    $estimasiBiaya  = is_numeric($rawBiaya) ? (float)$rawBiaya : 0.0;
+
+    if ($temuanKomponen === "") {
+        sendResponse(false, "Nama/daftar komponen yang perlu diganti wajib diisi", null, 400);
+    }
+    if ($temuanAlasan === "") {
+        sendResponse(false, "Alasan atau hasil pemeriksaan temuan wajib diisi", null, 400);
+    }
+    if ($estimasiBiaya <= 0) {
+        sendResponse(false, "Estimasi biaya penggantian komponen (Rupiah) wajib lebih dari 0", null, 400);
+    }
+
+    $fotoTemuan = simpanFotoPengerjaan("foto_temuan", $uploadDir, $data) ?: $laporan["foto_temuan"];
+    $statusSebelum = $laporan["status"];
+    $statusSesudah = "Menunggu Validasi Temuan & Biaya";
+    $statusTemuan  = "Menunggu Validasi";
+    $biayaFormatted = "Rp " . number_format($estimasiBiaya, 0, ",", ".");
+
+    mysqli_begin_transaction($conn);
+    try {
+        $stmtTemuan = mysqli_prepare(
+            $conn,
+            "UPDATE laporan_masalah
+             SET status = ?,
+                 temuan_komponen = ?,
+                 temuan_alasan = ?,
+                 estimasi_biaya = ?,
+                 foto_temuan = COALESCE(?, foto_temuan),
+                 status_validasi_temuan = ?,
+                 catatan_validasi_temuan = NULL,
+                 catatan_pemeriksaan = IF(COALESCE(catatan_pemeriksaan, '') = '', ?, catatan_pemeriksaan),
+                 tanggal_pengajuan_temuan = NOW(),
+                 updated_at = NOW()
+             WHERE id = ?"
+        );
+        mysqli_stmt_bind_param(
+            $stmtTemuan,
+            "sssdsssi",
+            $statusSesudah,
+            $temuanKomponen,
+            $temuanAlasan,
+            $estimasiBiaya,
+            $fotoTemuan,
+            $statusTemuan,
+            $temuanAlasan,
+            $laporanId
+        );
+        if (!mysqli_stmt_execute($stmtTemuan)) {
+            throw new Exception("Gagal menyimpan pengajuan temuan & biaya: " . mysqli_stmt_error($stmtTemuan));
+        }
+        mysqli_stmt_close($stmtTemuan);
+
+        $acId = (int)$laporan["ac_id"];
+        $stmtAc = mysqli_prepare($conn, "UPDATE ac SET status = 'Service', terakhir_update = NOW() WHERE id = ?");
+        mysqli_stmt_bind_param($stmtAc, "i", $acId);
+        mysqli_stmt_execute($stmtAc);
+        mysqli_stmt_close($stmtAc);
+
+        $pesanLog = "Teknisi {$namaTeknisi} mengajukan TEMUAN KERUSAKAN & ESTIMASI BIAYA penggantian komponen untuk persetujuan Administrator.\n" .
+                    "• Komponen Perlu Diganti: {$temuanKomponen}\n" .
+                    "• Estimasi Biaya: {$biayaFormatted}\n" .
+                    "• Alasan / Hasil Pemeriksaan: {$temuanAlasan}";
+        addLaporanLog($conn, $laporanId, $teknisiId, "petugas", $namaTeknisi, "Pengajuan Temuan & Biaya", $pesanLog, $statusSebelum, $statusSesudah, $fotoTemuan);
+
+        addACHistory($conn, $acId, "Temuan Kerusakan & Biaya", "Pengajuan Penggantian Komponen ({$laporan['nomor_tiket']})", $pesanLog, [
+            "laporan_id"      => $laporanId,
+            "nomor_tiket"     => $laporan["nomor_tiket"],
+            "kondisi_sebelum" => "Service",
+            "kondisi_sesudah" => "Service",
+            "komponen_diganti"=> $temuanKomponen,
+            "teknisi_id"      => $teknisiId,
+            "nama_teknisi"    => $namaTeknisi,
+            "foto_sebelum"    => $fotoTemuan,
+            "status_validasi" => "Dalam Proses",
+            "catatan"         => "Estimasi biaya {$biayaFormatted} menunggu persetujuan Administrator."
+        ]);
+
+        $notifAdmin = "Teknisi {$namaTeknisi} mengajukan penggantian komponen ({$temuanKomponen}) dengan estimasi {$biayaFormatted} pada tiket [{$laporan['nomor_tiket']}] unit {$laporan['kode_ac']}.";
+        notifyAdmins($conn, "Validasi Temuan & Biaya: {$laporan['nomor_tiket']}", $notifAdmin, "temuan_biaya", $laporanId, $acId);
+
+        // Notifikasi temuan & biaya hanya untuk Admin (2 arah Admin <-> Teknisi)
+
+        mysqli_commit($conn);
+
+        sendResponse(true, "Temuan & estimasi biaya ({$biayaFormatted}) berhasil diajukan ke Administrator untuk divalidasi.", [
+            "laporan_id"             => $laporanId,
+            "nomor_tiket"            => $laporan["nomor_tiket"],
+            "status"                 => $statusSesudah,
+            "temuan_komponen"        => $temuanKomponen,
+            "temuan_alasan"          => $temuanAlasan,
+            "estimasi_biaya"         => $estimasiBiaya,
+            "foto_temuan"            => $fotoTemuan,
+            "status_validasi_temuan" => $statusTemuan
+        ]);
+    } catch (Exception $e) {
+        mysqli_rollback($conn);
+        sendResponse(false, "Gagal mengajukan temuan & biaya: " . $e->getMessage(), null, 500);
     }
 }
 
@@ -236,8 +386,8 @@ if ($aksi === "mulai_perbaikan") {
         }
         addLaporanLog($conn, $laporanId, $teknisiId, "petugas", $namaTeknisi, "Mulai Perbaikan", $pesanLog, $statusSebelum, $statusSesudah);
 
-        $notifPelapor = "Unit AC {$laporan['kode_ac']} saat ini sedang dalam proses tindakan perbaikan oleh teknisi {$namaTeknisi}.";
-        createNotification($conn, (int)$laporan["user_id"], "Proses Perbaikan AC Berjalan", $notifPelapor, "info", $laporanId, $acId);
+        $notifPelapor = "Unit AC {$laporan['kode_ac']} pada laporan [{$laporan['nomor_tiket']}] sedang dalam proses perbaikan.";
+        createNotification($conn, (int)$laporan["user_id"], "AC Sedang Diperbaiki", $notifPelapor, "info", $laporanId, $acId);
 
         mysqli_commit($conn);
 
@@ -329,9 +479,9 @@ try {
     $pesanNotifAdmin = "Teknisi {$namaTeknisi} telah menyelesaikan perbaikan AC [{$laporan['nomor_tiket']}] di {$laporan['gedung']} ruang {$laporan['ruangan']}. Menunggu verifikasi akhir Administrator.";
     notifyAdmins($conn, "Validasi Hasil Perbaikan: {$laporan['nomor_tiket']}", $pesanNotifAdmin, "hasil_perbaikan", $laporanId, $acId);
 
-    // Notifikasi ke Pelapor
-    $pesanNotifPelapor = "Perbaikan AC [{$laporan['nomor_tiket']}] telah selesai dikerjakan oleh teknisi dan saat ini menunggu verifikasi akhir dari pihak Administrator Sarpras.";
-    createNotification($conn, (int)$laporan["user_id"], "Perbaikan AC Menunggu Validasi Admin", $pesanNotifPelapor, "info", $laporanId, $acId);
+    // Notifikasi status singkat ke Pelapor bahwa perbaikan sedang menunggu validasi akhir Admin (tanpa detail crosscheck)
+    $pesanNotifPelapor = "Perbaikan unit AC {$laporan['kode_ac']} [{$laporan['nomor_tiket']}] telah selesai dikerjakan dan sedang menunggu validasi Admin.";
+    createNotification($conn, (int)$laporan["user_id"], "Menunggu Validasi Selesai", $pesanNotifPelapor, "info", $laporanId, $acId);
 
     mysqli_commit($conn);
 

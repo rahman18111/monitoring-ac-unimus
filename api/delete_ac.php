@@ -13,10 +13,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 $data = getRequestData();
 $id = (int)($data["id"] ?? 0);
 
-$callerRole = strtolower(trim((string)($data["role"] ?? $data["user_role"] ?? "")));
-if ($callerRole === "mahasiswa") {
-    sendResponse(false, "Mahasiswa tidak memiliki izin untuk menghapus data unit AC", null, 403);
-}
+enforceAcMutationRole($data, "delete_ac", false);
 
 if ($id <= 0) {
     sendResponse(false, "ID AC tidak valid", null, 400);

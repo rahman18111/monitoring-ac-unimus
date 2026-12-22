@@ -4,19 +4,43 @@
  * Memperbarui struktur database MySQL secara aman tanpa menghapus data lama.
  */
 
+define("MONITORING_AC_SCHEMA_VERSION", "2026_12_22_v3");
+
 function runMonitoringACMigration($conn) {
     if (!$conn) return false;
+
+    static $alreadyCheckedInProcess = false;
+    if ($alreadyCheckedInProcess) {
+        return true;
+    }
+
+    // Cek cepat sekali per versi skema agar tidak menjalankan DDL/UPDATE di setiap request API
+    $ver = MONITORING_AC_SCHEMA_VERSION;
+    $chkVer = @mysqli_query($conn, "SELECT version FROM schema_migrations WHERE version = '" . mysqli_real_escape_string($conn, $ver) . "' LIMIT 1");
+    if ($chkVer && mysqli_num_rows($chkVer) > 0) {
+        $alreadyCheckedInProcess = true;
+        return true;
+    }
+
+    mysqli_query(
+        $conn,
+        "CREATE TABLE IF NOT EXISTS `schema_migrations` (
+            `version` VARCHAR(64) NOT NULL,
+            `applied_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (`version`)
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci"
+    );
 
     // 1. Opsional: seed akun awal hanya jika variabel environment MONITORING_AC_SEED_PASS disetel
     // (Mencegah penyimpanan kredensial plaintext di dalam kode sumber / repositori publik)
     $seedPass = getenv("MONITORING_AC_SEED_PASS");
     if ($seedPass !== false && $seedPass !== "") {
         $defaultUsers = [
-            ['username' => 'admin',       'nim' => null,          'nama' => 'Administrator Utama',           'role' => 'administrator'],
-            ['username' => 'Admin1',      'nim' => null,          'nama' => 'Admin 1 (Sarpras)',             'role' => 'administrator'],
-            ['username' => 'Teknisi1',    'nim' => null,          'nama' => 'Teknisi 1 (Sarpras)',           'role' => 'petugas'],
-            ['username' => 'Rojak',       'nim' => null,          'nama' => 'Rojak (Teknisi)',               'role' => 'petugas'],
-            ['username' => '13182420181', 'nim' => '13182420181', 'nama' => 'Mahasiswa Pelapor',             'role' => 'mahasiswa'],
+            ['username' => 'admin',  'nim' => null,  'nama' => 'Administrator',   'role' => 'administrator'],
+            ['username' => 'rojak',  'nim' => null,  'nama' => 'Teknisi Rojak',   'role' => 'petugas'],
+            ['username' => 'mahfud', 'nim' => null,  'nama' => 'Teknisi Mahfud',  'role' => 'petugas'],
+            ['username' => 'harjo',  'nim' => null,  'nama' => 'Teknisi Harjo',   'role' => 'petugas'],
+            ['username' => '181',    'nim' => '181', 'nama' => 'Pelapor',         'role' => 'mahasiswa'],
         ];
 
         $hashPass = password_hash($seedPass, PASSWORD_DEFAULT);
@@ -81,6 +105,14 @@ function runMonitoringACMigration($conn) {
         "foto_sesudah"                  => "VARCHAR(255) NULL AFTER foto_sebelum",
         "catatan_teknisi"               => "TEXT NULL AFTER foto_sesudah",
         "catatan_revisi_admin"          => "TEXT NULL AFTER catatan_teknisi",
+        "temuan_komponen"               => "TEXT NULL AFTER catatan_revisi_admin",
+        "temuan_alasan"                 => "TEXT NULL AFTER temuan_komponen",
+        "estimasi_biaya"                => "DECIMAL(15,2) NULL AFTER temuan_alasan",
+        "foto_temuan"                   => "VARCHAR(255) NULL AFTER estimasi_biaya",
+        "status_validasi_temuan"        => "VARCHAR(50) NULL AFTER foto_temuan",
+        "catatan_validasi_temuan"       => "TEXT NULL AFTER status_validasi_temuan",
+        "tanggal_pengajuan_temuan"      => "DATETIME NULL AFTER catatan_validasi_temuan",
+        "tanggal_validasi_temuan"       => "DATETIME NULL AFTER tanggal_pengajuan_temuan",
         "tanggal_ditugaskan"            => "DATETIME NULL AFTER tanggal_lapor",
         "tanggal_mulai_pemeriksaan"     => "DATETIME NULL AFTER tanggal_ditugaskan",
         "tanggal_mulai_pengerjaan"      => "DATETIME NULL AFTER tanggal_mulai_pemeriksaan",
@@ -229,6 +261,10 @@ function runMonitoringACMigration($conn) {
             }
         }
     }
+
+    $verEsc = mysqli_real_escape_string($conn, $ver);
+    @mysqli_query($conn, "INSERT IGNORE INTO `schema_migrations` (`version`) VALUES ('{$verEsc}')");
+    $alreadyCheckedInProcess = true;
 
     return true;
 }

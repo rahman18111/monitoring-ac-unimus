@@ -105,14 +105,27 @@ if ($keputusan === "setujui") {
         }
         mysqli_stmt_close($stmtUpd);
 
-        // 1.2 Hitung jadwal service berikutnya & PULIHKAN AC MENJADI 'Beroperasi'
-        // ATURAN INTEGRITAS: Hanya ubah kondisi AC menjadi 'Beroperasi' jika kondisi akhir dinyatakan normal!
+        // 1.2 Tentukan status akhir AC secara akurat berdasarkan kondisi_setelah_perbaikan
         $kondisiAkhir = trim((string)($laporan["kondisi_setelah_perbaikan"] ?? "Beroperasi Normal"));
-        $isNormal = (stripos($kondisiAkhir, "normal") !== false || 
-                     stripos($kondisiAkhir, "beroperasi") !== false || 
-                     stripos($kondisiAkhir, "baik") !== false ||
-                     stripos($kondisiAkhir, "dingin") !== false);
-        $acFinalStatus = $isNormal ? "Beroperasi" : "Perlu Service";
+        $kondisiLower = strtolower($kondisiAkhir);
+        $acFinalStatus = "Beroperasi";
+        if (
+            str_contains($kondisiLower, "rusak") ||
+            str_contains($kondisiLower, "mati") ||
+            str_contains($kondisiLower, "tidak beroperasi") ||
+            str_contains($kondisiLower, "tidak berfungsi") ||
+            str_contains($kondisiLower, "ganti unit")
+        ) {
+            $acFinalStatus = "Rusak";
+        } elseif (
+            str_contains($kondisiLower, "perlu service") ||
+            str_contains($kondisiLower, "perlu servis") ||
+            str_contains($kondisiLower, "belum normal") ||
+            str_contains($kondisiLower, "masih bermasalah") ||
+            str_contains($kondisiLower, "kurang dingin")
+        ) {
+            $acFinalStatus = "Perlu Service";
+        }
 
         $interval = (int)($laporan["interval_service"] ?? 90);
         if ($interval <= 0) $interval = 90;
@@ -121,17 +134,29 @@ if ($keputusan === "setujui") {
         $berikutnya->modify("+" . $interval . " days");
         $tglBerikutnya = $berikutnya->format("Y-m-d");
 
-        $stmtAc = mysqli_prepare(
-            $conn,
-            "UPDATE ac 
-             SET status = ?, 
-                 tanggal_service_terakhir = ?, 
-                 tanggal_selesai_service = ?, 
-                 tanggal_service_berikutnya = ?, 
-                 terakhir_update = NOW() 
-             WHERE id = ?"
-        );
-        mysqli_stmt_bind_param($stmtAc, "ssssi", $acFinalStatus, $hariIni, $hariIni, $tglBerikutnya, $acId);
+        if ($acFinalStatus === "Beroperasi") {
+            $stmtAc = mysqli_prepare(
+                $conn,
+                "UPDATE ac 
+                 SET status = ?, 
+                     tanggal_service_terakhir = ?, 
+                     tanggal_selesai_service = ?, 
+                     tanggal_service_berikutnya = ?, 
+                     terakhir_update = NOW() 
+                 WHERE id = ?"
+            );
+            mysqli_stmt_bind_param($stmtAc, "ssssi", $acFinalStatus, $hariIni, $hariIni, $tglBerikutnya, $acId);
+        } else {
+            $stmtAc = mysqli_prepare(
+                $conn,
+                "UPDATE ac 
+                 SET status = ?, 
+                     tanggal_selesai_service = ?, 
+                     terakhir_update = NOW() 
+                 WHERE id = ?"
+            );
+            mysqli_stmt_bind_param($stmtAc, "ssi", $acFinalStatus, $hariIni, $acId);
+        }
         mysqli_stmt_execute($stmtAc);
         mysqli_stmt_close($stmtAc);
 
@@ -172,9 +197,9 @@ if ($keputusan === "setujui") {
             createNotification($conn, (int)$laporan["teknisi_id"], "Hasil Perbaikan Disetujui", $notifTek, "selesai", $laporanId, $acId);
         }
 
-        // 1.6 Kirim Notifikasi ke Pelapor
-        $notifPel = "Unit AC {$laporan['kode_ac']} ({$laporan['nomor_tiket']}) di ruang {$laporan['ruangan']} telah selesai diperbaiki dan disetujui Admin. Status AC: {$acFinalStatus}. Terima kasih atas laporannya!";
-        createNotification($conn, (int)$laporan["user_id"], "Unit AC Selesai Diperbaiki", $notifPel, "selesai", $laporanId, $acId);
+        // 1.6 Kirim Notifikasi sederhana ke Pelapor (tanpa detail hasil crosscheck internal)
+        $notifPel = "Laporan Anda [{$laporan['nomor_tiket']}] untuk unit AC {$laporan['kode_ac']} telah selesai diperbaiki dan AC kembali {$acFinalStatus}.";
+        createNotification($conn, (int)$laporan["user_id"], "Laporan Selesai Diperbaiki", $notifPel, "selesai", $laporanId, $acId);
 
         mysqli_commit($conn);
 
@@ -248,9 +273,7 @@ if ($keputusan === "perlu_perbaikan_ulang") {
             createNotification($conn, (int)$laporan["teknisi_id"], "Perbaikan Ulang Diperlukan", $notifTek, "revisi", $laporanId, $acId);
         }
 
-        // Notifikasi ke Pelapor
-        $notifPel = "Unit AC {$laporan['kode_ac']} [{$laporan['nomor_tiket']}] memerlukan penyesuaian pengerjaan ulang oleh teknisi sebelum dapat beroperasi kembali.";
-        createNotification($conn, (int)$laporan["user_id"], "Pengerjaan AC Disesuaikan Kembali", $notifPel, "info", $laporanId, $acId);
+        // Instruksi perbaikan ulang hanya dikirim ke teknisi terkait (2 arah Admin <-> Teknisi)
 
         mysqli_commit($conn);
 

@@ -109,9 +109,9 @@ if ($aksi === "tolak") {
             "catatan"         => "Alasan penolakan: " . $alasanTolak
         ]);
 
-        // Kirim Notifikasi ke Pelapor
-        $pesanNotifPel = "Laporan Anda untuk unit AC {$laporan['kode_ac']} ({$laporan['nomor_tiket']}) ditolak oleh Admin. Alasan: {$alasanTolak}";
-        createNotification($conn, (int)$laporan["user_id"], "Laporan Kerusakan Ditolak", $pesanNotifPel, "penolakan", $laporanId, $acId);
+        // Kirim Notifikasi singkat ke Pelapor (tanpa detail/catatan internal)
+        $pesanNotifPel = "Laporan Anda [{$laporan['nomor_tiket']}] untuk unit AC {$laporan['kode_ac']} tidak disetujui / ditolak oleh Admin.";
+        createNotification($conn, (int)$laporan["user_id"], "Laporan Ditolak Admin", $pesanNotifPel, "penolakan", $laporanId, $acId);
 
         mysqli_commit($conn);
 
@@ -207,9 +207,9 @@ try {
     $pesanNotifTek = "Anda ditugaskan menangani perbaikan AC [{$laporan['nomor_tiket']}] unit {$laporan['kode_ac']} ({$laporan['gedung']} - {$laporan['ruangan']}). Keluhan: {$laporan['jenis_masalah']}.";
     createNotification($conn, $teknisiId, "Tugas Perbaikan AC Baru", $pesanNotifTek, "penugasan", $laporanId, $acId);
 
-    // Kirim Notifikasi ke Pelapor
-    $pesanNotifPel = "Laporan Anda [{$laporan['nomor_tiket']}] untuk AC {$laporan['kode_ac']} telah divalidasi oleh Admin dan ditugaskan ke teknisi {$teknisi['nama']}.";
-    createNotification($conn, (int)$laporan["user_id"], "Laporan Ditugaskan ke Teknisi", $pesanNotifPel, "info", $laporanId, $acId);
+    // Kirim Notifikasi status singkat ke Pelapor (tanpa instruksi/detail internal)
+    $pesanNotifPel = "Laporan Anda [{$laporan['nomor_tiket']}] untuk unit AC {$laporan['kode_ac']} telah divalidasi dan teknisi sedang ditugaskan.";
+    createNotification($conn, (int)$laporan["user_id"], "Laporan Divalidasi & Ditugaskan", $pesanNotifPel, "info", $laporanId, $acId);
 
     mysqli_commit($conn);
 

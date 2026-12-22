@@ -7,6 +7,8 @@
 require_once __DIR__ . "/config.php";
 
 $id = (int)($_GET["id"] ?? $_POST["id"] ?? 0);
+$viewerRole = strtolower(trim((string)($_GET["role"] ?? $_POST["role"] ?? "")));
+$isPelaporViewer = in_array($viewerRole, ["mahasiswa", "pelapor"], true);
 
 if ($id <= 0) {
     sendResponse(false, "ID laporan wajib disertakan", null, 400);
@@ -66,10 +68,48 @@ mysqli_stmt_execute($stmtLog);
 $resLog = mysqli_stmt_get_result($stmtLog);
 
 $timeline = [];
+$pelaporStageMessages = [
+    "Laporan Dibuat"               => "Laporan Anda telah diterima dan sedang menunggu validasi Admin.",
+    "Laporan Ditolak"              => "Laporan Anda belum disetujui / ditolak oleh Admin.",
+    "Validasi & Penugasan Teknisi" => "Laporan Anda telah divalidasi Admin dan teknisi sedang ditugaskan.",
+    "Dalam Perjalanan"             => "Teknisi sedang menuju lokasi unit AC.",
+    "Pemeriksaan & Kondisi Awal"   => "Unit AC sedang dalam tahap pemeriksaan oleh teknisi.",
+    "Mulai Perbaikan"              => "Unit AC sedang dalam proses perbaikan.",
+    "Pengajuan Hasil Perbaikan"    => "Perbaikan unit AC sedang menunggu validasi akhir Admin.",
+    "Disetujui Selesai"            => "Perbaikan unit AC telah selesai dan divalidasi Admin."
+];
 while ($row = mysqli_fetch_assoc($resLog)) {
+    if ($isPelaporViewer) {
+        $aksiRow = (string)($row["aksi"] ?? $row["tahap"] ?? "");
+        if (!array_key_exists($aksiRow, $pelaporStageMessages)) {
+            continue;
+        }
+        // Tampilkan pemberitahuan progres singkat tanpa detail hasil crosscheck teknisi/admin
+        $row["pesan"] = $pelaporStageMessages[$aksiRow];
+        $row["nama_user"] = "Sistem Monitoring AC";
+    }
     $timeline[] = $row;
 }
 mysqli_stmt_close($stmtLog);
+
+// Untuk tampilan Pelapor, sembunyikan catatan/crosscheck/temuan internal antara Admin dan Teknisi
+if ($isPelaporViewer) {
+    $laporan["catatan_pemeriksaan"] = null;
+    $laporan["catatan_teknisi"] = null;
+    $laporan["catatan_petugas"] = null;
+    $laporan["tindakan_perbaikan"] = null;
+    $laporan["komponen_diganti"] = null;
+    $laporan["catatan_validasi_admin"] = null;
+    $laporan["catatan_revisi_admin"] = null;
+    $laporan["instruksi_admin"] = null;
+    $laporan["temuan_komponen"] = null;
+    $laporan["temuan_alasan"] = null;
+    $laporan["estimasi_biaya"] = null;
+    $laporan["foto_temuan"] = null;
+    $laporan["status_validasi_temuan"] = null;
+    $laporan["catatan_validasi_temuan"] = null;
+    $riwayatACSebelumnya = [];
+}
 
 // 3. Ambil riwayat ringkas unit AC sebelumnya (untuk referensi teknisi)
 $acId = (int)$laporan["ac_id"];
@@ -99,7 +139,7 @@ if ($status === "Menunggu Validasi Admin" || $status === "Menunggu Validasi" || 
     $stageIndex = 1;
 } elseif ($status === "Ditugaskan") {
     $stageIndex = 2;
-} elseif ($status === "Dalam Pemeriksaan") {
+} elseif ($status === "Dalam Pemeriksaan" || $status === "Menunggu Validasi Temuan & Biaya") {
     $stageIndex = 3;
 } elseif ($status === "Dalam Perbaikan" || $status === "Sedang Dikerjakan") {
     $stageIndex = 4;

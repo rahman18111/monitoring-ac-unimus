@@ -265,6 +265,30 @@ if (!function_exists('createNotification')) {
 }
 
 /**
+ * Validasi peran pemanggil untuk aksi mutasi data AC secara konsisten
+ */
+if (!function_exists('enforceAcMutationRole')) {
+    function enforceAcMutationRole($data, $aksi = "", $allowTeknisi = true) {
+        $callerRole = strtolower(trim((string)($data["role"] ?? $data["user_role"] ?? "")));
+        if ($callerRole === "mahasiswa" || $callerRole === "pelapor") {
+            sendResponse(false, "Pelapor tidak memiliki izin untuk mengubah atau mengelola data unit AC", null, 403);
+        }
+        if ($callerRole === "petugas" || $callerRole === "teknisi") {
+            if (!$allowTeknisi) {
+                sendResponse(false, "Teknisi tidak memiliki izin untuk aksi ini. Hanya Administrator yang berwenang.", null, 403);
+            }
+            $newStatus = strtolower(trim((string)($data["status"] ?? "")));
+            if (
+                in_array($aksi, ["selesai_service", "selesai_perbaikan", "update_data"], true) ||
+                $newStatus === "beroperasi"
+            ) {
+                sendResponse(false, "Teknisi tidak diizinkan mengubah data master AC atau menetapkan status Beroperasi secara langsung tanpa validasi Administrator", null, 403);
+            }
+        }
+    }
+}
+
+/**
  * Kirim notifikasi ke seluruh Administrator
  */
 if (!function_exists('notifyAdmins')) {

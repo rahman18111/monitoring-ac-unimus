@@ -21,10 +21,7 @@ $kapasitas = trim((string)($data["kapasitas"] ?? ""));
 $status    = trim((string)($data["status"] ?? "Beroperasi"));
 $interval  = (int)($data["interval_service"] ?? 90);
 
-$callerRole = strtolower(trim((string)($data["role"] ?? $data["user_role"] ?? "")));
-if ($callerRole === "mahasiswa") {
-    sendResponse(false, "Mahasiswa tidak memiliki izin untuk menambah data unit AC", null, 403);
-}
+enforceAcMutationRole($data, "add_ac", false);
 
 if ($interval <= 0) {
     $interval = 90;

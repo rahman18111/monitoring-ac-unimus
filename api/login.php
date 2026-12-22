@@ -15,6 +15,29 @@ $data = getRequestData();
 // Mengambil identifier login (bisa dikirim via 'login', 'username', atau 'nim')
 $login = trim((string)($data["login"] ?? $data["username"] ?? $data["nim"] ?? ""));
 $password = (string)($data["password"] ?? "");
+$selectedRoleRaw = strtolower(trim((string)($data["selected_role"] ?? $data["expected_role"] ?? "")));
+
+function normalizeLoginRole($role) {
+    $r = strtolower(trim((string)$role));
+    $map = [
+        "admin"         => "administrator",
+        "administrator" => "administrator",
+        "teknisi"       => "petugas",
+        "petugas"       => "petugas",
+        "pelapor"       => "mahasiswa",
+        "mahasiswa"     => "mahasiswa",
+    ];
+    return $map[$r] ?? $r;
+}
+
+function getLoginRoleLabel($normalizedRole) {
+    $labels = [
+        "administrator" => "Admin",
+        "petugas"       => "Teknisi",
+        "mahasiswa"     => "Pelapor",
+    ];
+    return $labels[$normalizedRole] ?? "Pengguna";
+}
 
 // Validasi input
 if ($login === "") {
@@ -64,6 +87,23 @@ $isPasswordValid = verifyAndUpgradePassword($password, $user["password_hash"], $
 
 if (!$isPasswordValid) {
     sendResponse(false, "Password yang Anda masukkan salah", null, 401);
+}
+
+$actualRole = normalizeLoginRole(!empty($user["role"]) ? $user["role"] : "petugas");
+
+// Tolak login jika tab akses yang dipilih tidak sesuai dengan peran akun di database
+if ($selectedRoleRaw !== "") {
+    $expectedRole = normalizeLoginRole($selectedRoleRaw);
+    if ($actualRole !== $expectedRole) {
+        $actualLabel = getLoginRoleLabel($actualRole);
+        $expectedLabel = getLoginRoleLabel($expectedRole);
+        sendResponse(
+            false,
+            "Akses ditolak. Akun ini terdaftar sebagai {$actualLabel} dan tidak dapat masuk melalui menu {$expectedLabel}.",
+            null,
+            403
+        );
+    }
 }
 
 // Sukses login

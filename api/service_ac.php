@@ -14,6 +14,8 @@ $data = getRequestData();
 $id = (int)($data["id"] ?? 0);
 $aksi = trim((string)($data["aksi"] ?? ""));
 
+enforceAcMutationRole($data, $aksi, true);
+
 if ($id <= 0) {
     sendResponse(false, "ID AC tidak valid", null, 400);
 }

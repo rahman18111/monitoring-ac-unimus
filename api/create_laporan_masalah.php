@@ -162,6 +162,10 @@ try {
     $pesanNotifAdmin = "Aduan baru [{$nomorTiket}] untuk unit {$ac['kode_ac']} ({$ac['gedung']} - {$ac['ruangan']}): {$jenisMasalah}. Menunggu validasi admin.";
     notifyAdmins($conn, "Aduan AC Masuk: {$nomorTiket}", $pesanNotifAdmin, "laporan_masuk", $newId, $acId);
 
+    // 9. Notifikasi status sederhana untuk Pelapor (tanpa detail hasil pemeriksaan/crosscheck internal)
+    $pesanNotifPelapor = "Laporan Anda [{$nomorTiket}] untuk unit AC {$ac['kode_ac']} sedang menunggu validasi Admin.";
+    createNotification($conn, $userId, "Laporan Sedang Menunggu Validasi", $pesanNotifPelapor, "info", $newId, $acId);
+
     // Commit Transaksi
     mysqli_commit($conn);
 
